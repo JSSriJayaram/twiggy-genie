@@ -30,6 +30,7 @@ Preview and place order, order status simulator.
 - Hide and refuse dishes with the user's allergens, plus `carts.extra_allergens`, and dishes that break the diet.
 - Closed = `is_open` is false, or India time is outside `opens_at`-`closes_at` (may cross midnight). `CHECK_OPENING_HOURS=false` skips the clock check.
 - Never return `restaurants.description`.
+- City rule: a user can only order from a restaurant in their own city (`CITY_MISMATCH`).
 - One restaurant per cart. Every cart change raises `carts.version`.
 - On place order: check the confirmation (owner, expiry, unused, cart version), then allergens, diet, closed status and price again.
 - Above `HIGH_VALUE_THRESHOLD`, require `second_approval`.
