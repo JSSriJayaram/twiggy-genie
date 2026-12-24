@@ -16,16 +16,21 @@
 - The menu also returns `hidden` (id, name, reason). For `get_menu` over MCP send only `hidden_count`.
 - A restaurant's ETA in search is its quickest dish the user can eat, plus travel at 20 km/h.
 
-## Not built yet
-Carts, preview and place order, order status simulator, refusing orders from closed restaurants.
+## Cart (done)
+- `src/commerce/cart.ts`: `viewCart`, `addItem`, `setQuantity`, `removeItem`, `clearCart`. The MCP tools can call these; they throw `CartError` with a code.
+- Routes: `GET` and `DELETE /api/cart`, `POST /api/cart/items`, `PUT` and `DELETE /api/cart/items/:dish_id`.
+- Refuses allergens, diet, another city, closed restaurants and a second restaurant. At most 100 of one dish.
+- `items[].blocked_reason` is set if a profile change made a dish in the cart unsafe. Preview must refuse such a cart.
+- Nothing sets `carts.extra_allergens` yet; the cart already obeys it.
 
-## Open question for the tech lead
-Should the cart refuse a restaurant in another city? The contract does not say. The menu route shows it, with a very long ETA.
+## Not built yet
+Preview and place order, order status simulator.
 
 ## Rules the code must follow (the database does not enforce these)
 - Hide and refuse dishes with the user's allergens, plus `carts.extra_allergens`, and dishes that break the diet.
 - Closed = `is_open` is false, or India time is outside `opens_at`-`closes_at` (may cross midnight). `CHECK_OPENING_HOURS=false` skips the clock check.
 - Never return `restaurants.description`.
+- City rule: a user can only order from a restaurant in their own city (`CITY_MISMATCH`).
 - One restaurant per cart. Every cart change raises `carts.version`.
 - On place order: check the confirmation (owner, expiry, unused, cart version), then allergens, diet, closed status and price again.
 - Above `HIGH_VALUE_THRESHOLD`, require `second_approval`.

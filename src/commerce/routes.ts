@@ -1,7 +1,8 @@
-import { Router } from "express";
+import { Router, type Request, type Response, type NextFunction } from "express";
 import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { sendError } from "../errors.js";
+import { addItem, addItemSchema, CartError, clearCart, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
 import { getMenu, searchFilters, searchRestaurants } from "./catalog.js";
 
 // Values in a URL are always text, so turn them into the types searchFilters expects.
@@ -23,6 +24,21 @@ const searchQuery = z
     ...(max_eta !== undefined && { max_eta_minutes: max_eta }),
   }))
   .pipe(searchFilters);
+
+// Runs a cart action for the signed-in user and turns a CartError into the standard error shape.
+const cartRoute =
+  (action: (userId: string, req: Request, res: Response) => Promise<unknown>) =>
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const cart = await action(res.locals.userId, req, res);
+      if (cart) res.json({ cart });
+    } catch (error) {
+      if (error instanceof CartError) return sendError(res, error.status, error.code, error.message);
+      next(error);
+    }
+  };
+
+const invalid = (res: Response) => sendError(res, 400, "VALIDATION_FAILED", "Send a dish_id and a quantity from 1 to 100");
 
 export function commerceRoutes() {
   const router = Router();
@@ -46,6 +62,30 @@ export function commerceRoutes() {
       next(error);
     }
   });
+
+  router.get("/cart", requireAuth, cartRoute((userId) => viewCart(userId)));
+  router.delete("/cart", requireAuth, cartRoute((userId) => clearCart(userId)));
+  router.delete("/cart/items/:dish_id", requireAuth, cartRoute((userId, req) => removeItem(userId, req.params.dish_id!)));
+
+  router.post(
+    "/cart/items",
+    requireAuth,
+    cartRoute(async (userId, req, res) => {
+      const body = addItemSchema.safeParse(req.body);
+      if (!body.success) return void invalid(res);
+      return addItem(userId, body.data.dish_id, body.data.quantity);
+    }),
+  );
+
+  router.put(
+    "/cart/items/:dish_id",
+    requireAuth,
+    cartRoute(async (userId, req, res) => {
+      const body = setQuantitySchema.safeParse(req.body);
+      if (!body.success) return void invalid(res);
+      return setQuantity(userId, req.params.dish_id!, body.data.quantity);
+    }),
+  );
 
   return router;
 }
