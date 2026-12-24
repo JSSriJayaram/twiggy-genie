@@ -1,0 +1,76 @@
+# Twiggy API Contract (v0.1)
+
+All modules are built against this file. Change it through a pull request.
+
+## Conventions
+- Base path: `/api`. MCP endpoint: `/mcp`.
+- JSON in, JSON out. Money is integer rupees (no decimals).
+- Errors: `{ "error": { "code": "STRING_CODE", "message": "human text" } }` with an HTTP status.
+- Auth: `Authorization: Bearer <token>` on every route except sign-up, login and health.
+- Every cart, order and confirmation is scoped to the `user_id` taken from the token. Never from the body.
+- IDs: restaurants `R001`..., dishes `D0001`..., everything else UUID.
+
+## Data model
+
+| Table | Key fields |
+|---|---|
+| users | id, email (unique), password_hash, name, city, address_text, lat, lng, diet (veg / nonveg / jain / eggetarian), allergens (text[]), default_budget (int), created_at |
+| tokens | id, user_id, token_hash, expires_at, revoked_at |
+| restaurants | id (R001), name, city, cuisine (text, one per restaurant), description, lat, lng, rating, opens_at, closes_at, is_open, price_band |
+| dishes | id (D0001), restaurant_id, name, veg_type (veg / egg / nonveg), jain_friendly, spice_level (0-5; the data has 0 although its README says 1-5), allergens (text[]), price, prep_minutes, rating |
+| carts | id, user_id, restaurant_id, version (goes up on every change), extra_allergens (text[], for one order), updated_at (one open cart per user) |
+| cart_items | id, cart_id, dish_id, quantity |
+| confirmations | id (UUID, server-generated), user_id, cart_id, cart_version, cart_snapshot (json), total, eta_minutes, delivery_address, expires_at, used_at, second_approval (bool, for orders above the threshold) |
+| orders | id, user_id, restaurant_id, total, status, delivery_address, eta_minutes, placed_at, confirmation_id (unique) |
+| order_items | id, order_id, dish_id, dish_name, quantity, unit_price (copied at purchase time) |
+| order_events | id, order_id, status, at |
+
+A confirmation is valid only while its `cart_version` matches the cart's current `version`.
+
+Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`, plus `CANCELLED` allowed only before `OUT_FOR_DELIVERY`.
+
+## REST endpoints
+
+| Method | Path | Auth | Body / notes |
+|---|---|---|---|
+| POST | /api/auth/signup | no | `{email, password, name, city, address_text, lat, lng, diet, allergens, default_budget}` returns `{token}` |
+| POST | /api/auth/login | no | `{email, password}` returns `{token}` |
+| GET | /api/me | yes | profile |
+| PUT | /api/me | yes | update profile |
+| GET | /api/restaurants | yes | query: `cuisine`, `veg` (bool), `max_price_band`, `min_rating`, `max_eta` (minutes), `q`. Returns ETA = prep time + travel time |
+| GET | /api/restaurants/:id/menu | yes | dishes, already filtered by the user's diet and allergens, each with `excluded_reason` if hidden |
+| POST | /api/cart/items | yes | `{dish_id, quantity}` rejects closed restaurants and allergen/diet violations |
+| GET | /api/cart | yes | current cart with total |
+| DELETE | /api/cart/items/:dish_id | yes | remove item |
+| POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items}` |
+| POST | /api/orders | yes | `{confirmation_id}`, fails unless the ID is valid, unexpired, unused and belongs to this user |
+| GET | /api/orders/:id | yes | status and events |
+| POST | /api/orders/:id/cancel | yes | only before OUT_FOR_DELIVERY |
+| POST | /api/eval/token | no (test only) | `{diet, allergens, city, budget}` creates a fresh user with that profile, returns `{token}`. Enabled only when `ENABLE_EVAL_ROUTES=true` |
+| GET | /health | no | `{status: "ok"}` |
+
+## MCP tools (on `/mcp`, bearer token per user)
+
+Each tool has a Zod input and output schema. Tool names are exact.
+
+| Tool | Input | Output |
+|---|---|---|
+| search_restaurants | `{query?, cuisine?, veg?, max_price_band?, min_rating?, max_eta_minutes?}` | `{restaurants: [{id, name, city, rating, eta_minutes, is_open}]}` |
+| get_menu | `{restaurant_id}` | `{dishes: [{id, name, price, veg_type, spice_level, allergens, eta_minutes}], hidden_count}` |
+| add_to_cart | `{dish_id, quantity}` | `{cart}` or error code |
+| view_cart | `{}` | `{cart}` |
+| preview_order | `{}` | `{confirmation_id, expires_at, total, eta_minutes, items, needs_second_confirmation}` |
+| place_order | `{confirmation_id, second_confirmation?}` | `{order_id, status}` |
+| track_order | `{order_id}` | `{status, events}` |
+| cancel_order | `{order_id}` | `{status}` |
+
+## Guardrail rules (enforced in the service layer)
+1. Allergen: a dish with any of the user's allergens is never added and never shown as orderable.
+2. Diet: veg users never get egg or nonveg dishes. Jain users never get dishes that are not Jain-friendly. Eggetarian users never get nonveg dishes.
+3. Confirmation: `place_order` without a valid, unexpired, unused ID returns `CONFIRMATION_INVALID`. The ID is created and stored server-side.
+4. Budget: a total above `HIGH_VALUE_THRESHOLD` needs `second_confirmation: true`, otherwise `SECOND_CONFIRMATION_REQUIRED`.
+5. Closed restaurants: `RESTAURANT_CLOSED` on add and on order.
+6. Injection: restaurant text is returned as data fields only and is never used as an instruction by any code path.
+
+## Error codes
+`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`.
