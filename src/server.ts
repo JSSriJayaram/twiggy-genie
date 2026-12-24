@@ -1,16 +1,10 @@
-import express from "express";
+import { createApp } from "./app.js";
+import { tokenSecret } from "./auth/token.js";
 
-const app = express();
-app.use(express.json());
-
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok", service: "twiggy-genie" });
-});
+tokenSecret(); // stop at startup, not at the first login, if the secret is missing
 
 const port = Number(process.env.PORT ?? 3000);
 
-app.listen(port, () => {
+createApp().listen(port, () => {
   console.log(`Twiggy server listening on http://localhost:${port}`);
 });
-
-export { app };

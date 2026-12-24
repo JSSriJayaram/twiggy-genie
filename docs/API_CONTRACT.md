@@ -73,4 +73,11 @@ Each tool has a Zod input and output schema. Tool names are exact.
 6. Injection: restaurant text is returned as data fields only and is never used as an instruction by any code path.
 
 ## Error codes
-`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`.
+`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`, `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
+
+## Account rules
+- `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune.
+- `password` is 8 to 128 characters. A taken email returns 409 `VALIDATION_FAILED`.
+- At sign-up `address_text`, `lat`, `lng`, `default_budget` and `allergens` may be left out.
+- `PUT /api/me` takes any of the sign-up fields except `email` and `password`. Unknown fields are rejected.
+- Tokens last 7 days.
