@@ -1,6 +1,7 @@
 // Builds the Express app without starting it, so tests can start it on any free port.
 import express from "express";
 import { authRoutes } from "./auth/routes.js";
+import { commerceRoutes } from "./commerce/routes.js";
 import { errorHandler, sendError } from "./errors.js";
 
 export function createApp() {
@@ -12,6 +13,7 @@ export function createApp() {
   });
 
   app.use("/api", authRoutes());
+  app.use("/api", commerceRoutes());
   // New routers go here, above the two handlers below.
 
   app.use((_req, res) => sendError(res, 404, "NOT_FOUND", "No such route"));
