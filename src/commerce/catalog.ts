@@ -15,8 +15,9 @@ export const searchFilters = z.strictObject({
 });
 
 /** The user's diet, allergies (including the extra ones on the cart) and location. */
-async function loadEater(userId: string): Promise<Eater & Point & { city: string }> {
-  const { rows } = await pool.query(
+// Inside a transaction, pass its connection as db.
+export async function loadEater(userId: string, db: Pick<typeof pool, "query"> = pool): Promise<Eater & Point & { city: string }> {
+  const { rows } = await db.query(
     `select u.city, u.lat, u.lng, u.diet, u.allergens || coalesce(c.extra_allergens, '{}') as allergens
      from users u left join carts c on c.user_id = u.id
      where u.id = $1`,

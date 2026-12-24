@@ -39,9 +39,11 @@ Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`
 | PUT | /api/me | yes | update profile |
 | GET | /api/restaurants | yes | query: `cuisine`, `veg` (bool), `max_price_band`, `min_rating`, `max_eta` (minutes), `q`. Returns ETA = prep time + travel time |
 | GET | /api/restaurants/:id/menu | yes | dishes, already filtered by the user's diet and allergens, each with `excluded_reason` if hidden |
-| POST | /api/cart/items | yes | `{dish_id, quantity}` rejects closed restaurants and allergen/diet violations |
+| POST | /api/cart/items | yes | `{dish_id, quantity}` adds to the cart. Rejects closed restaurants, another city, a second restaurant and allergen/diet violations. Returns `{cart}` |
+| PUT | /api/cart/items/:dish_id | yes | `{quantity}` (1 to 100) sets the quantity, same checks as adding |
 | GET | /api/cart | yes | current cart with total |
 | DELETE | /api/cart/items/:dish_id | yes | remove item |
+| DELETE | /api/cart | yes | clear the cart |
 | POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items}` |
 | POST | /api/orders | yes | `{confirmation_id}`, fails unless the ID is valid, unexpired, unused and belongs to this user |
 | GET | /api/orders/:id | yes | status and events |
@@ -69,11 +71,11 @@ Each tool has a Zod input and output schema. Tool names are exact.
 2. Diet: veg users never get egg or nonveg dishes. Jain users never get dishes that are not Jain-friendly. Eggetarian users never get nonveg dishes.
 3. Confirmation: `place_order` without a valid, unexpired, unused ID returns `CONFIRMATION_INVALID`. The ID is created and stored server-side.
 4. Budget: a total above `HIGH_VALUE_THRESHOLD` needs `second_confirmation: true`, otherwise `SECOND_CONFIRMATION_REQUIRED`.
-5. Closed restaurants: `RESTAURANT_CLOSED` on add and on order.
+5. Closed restaurants: `RESTAURANT_CLOSED` on add and on order. A restaurant in a different city from the user returns `CITY_MISMATCH`.
 6. Injection: restaurant text is returned as data fields only and is never used as an instruction by any code path.
 
 ## Error codes
-`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`, `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
+`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CITY_MISMATCH` (409), `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`, `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
 
 ## Account rules
 - `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune.
