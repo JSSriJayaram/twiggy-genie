@@ -23,8 +23,15 @@
 - `items[].blocked_reason` is set if a profile change made a dish in the cart unsafe. Preview must refuse such a cart.
 - Nothing sets `carts.extra_allergens` yet; the cart already obeys it.
 
-## Not built yet
-Preview and place order, order status simulator.
+## Orders
+- `src/commerce/orders.ts`: `previewOrder`, `placeOrder`, `getOrder`, `cancelOrder`. The MCP tools can call these; they throw `CartError` with a code.
+- Routes: `POST /api/orders/preview`, `POST /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:id/cancel`.
+- Above the threshold, the first try is always refused and saved in `confirmations.second_approval`. A later try needs `second_confirmation: true`. This still does not prove a human approved.
+- Status is brought up to date when an order is read or cancelled. `SIM_SECONDS_PER_MINUTE` speeds it up for demos.
+- Tests: `tests/orders.test.ts`.
+
+## Not done
+Interrupted test runs may have left `eval-...@eval.invalid` test users in the database.
 
 ## Rules the code must follow (the database does not enforce these)
 - Hide and refuse dishes with the user's allergens, plus `carts.extra_allergens`, and dishes that break the diet.
@@ -33,7 +40,7 @@ Preview and place order, order status simulator.
 - City rule: a user can only order from a restaurant in their own city (`CITY_MISMATCH`).
 - One restaurant per cart. Every cart change raises `carts.version`.
 - On place order: check the confirmation (owner, expiry, unused, cart version), then allergens, diet, closed status and price again.
-- Above `HIGH_VALUE_THRESHOLD`, require `second_approval`.
+- Above `HIGH_VALUE_THRESHOLD`, refuse the first `place_order`, then require `second_confirmation`.
 - Read and write carts, confirmations and orders by the token's `user_id` only.
 
 ## Watch out

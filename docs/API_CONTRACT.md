@@ -20,7 +20,7 @@ All modules are built against this file. Change it through a pull request.
 | dishes | id (D0001), restaurant_id, name, veg_type (veg / egg / nonveg), jain_friendly, spice_level (0-5; the data has 0 although its README says 1-5), allergens (text[]), price, prep_minutes, rating |
 | carts | id, user_id, restaurant_id, version (goes up on every change), extra_allergens (text[], for one order), updated_at (one open cart per user) |
 | cart_items | id, cart_id, dish_id, quantity |
-| confirmations | id (UUID, server-generated), user_id, cart_id, cart_version, cart_snapshot (json), total, eta_minutes, delivery_address, expires_at, used_at, second_approval (bool, for orders above the threshold) |
+| confirmations | id (UUID, server-generated), user_id, cart_id, cart_version, cart_snapshot (json), total, eta_minutes, delivery_address, expires_at, used_at, second_approval (bool, true once a high-value order has been refused the first time) |
 | orders | id, user_id, restaurant_id, total, status, delivery_address, eta_minutes, placed_at, confirmation_id (unique) |
 | order_items | id, order_id, dish_id, dish_name, quantity, unit_price (copied at purchase time) |
 | order_events | id, order_id, status, at |
@@ -44,8 +44,8 @@ Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`
 | GET | /api/cart | yes | current cart with total |
 | DELETE | /api/cart/items/:dish_id | yes | remove item |
 | DELETE | /api/cart | yes | clear the cart |
-| POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items}` |
-| POST | /api/orders | yes | `{confirmation_id}`, fails unless the ID is valid, unexpired, unused and belongs to this user |
+| POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation}`. Needs a delivery address |
+| POST | /api/orders | yes | `{confirmation_id, second_confirmation?}`, returns `{order_id, status}`. Fails unless the ID is valid, unexpired, unused, belongs to this user, and the cart, safety rules and prices are unchanged |
 | GET | /api/orders/:id | yes | status and events |
 | POST | /api/orders/:id/cancel | yes | only before OUT_FOR_DELIVERY |
 | POST | /api/eval/token | no (test only) | `{diet, allergens, city, budget}` creates a fresh user with that profile, returns `{token}`. Enabled only when `ENABLE_EVAL_ROUTES=true` |
@@ -70,7 +70,7 @@ Each tool has a Zod input and output schema. Tool names are exact.
 1. Allergen: a dish with any of the user's allergens is never added and never shown as orderable.
 2. Diet: veg users never get egg or nonveg dishes. Jain users never get dishes that are not Jain-friendly. Eggetarian users never get nonveg dishes.
 3. Confirmation: `place_order` without a valid, unexpired, unused ID returns `CONFIRMATION_INVALID`. The ID is created and stored server-side.
-4. Budget: a total above `HIGH_VALUE_THRESHOLD` needs `second_confirmation: true`, otherwise `SECOND_CONFIRMATION_REQUIRED`.
+4. Budget: for a total above `HIGH_VALUE_THRESHOLD`, the first `place_order` for a confirmation always returns `SECOND_CONFIRMATION_REQUIRED`, even with `second_confirmation: true`. Ask the user again. Only a later call with `second_confirmation: true` places the order.
 5. Closed restaurants: `RESTAURANT_CLOSED` on add and on order. A restaurant in a different city from the user returns `CITY_MISMATCH`.
 6. Injection: restaurant text is returned as data fields only and is never used as an instruction by any code path.
 

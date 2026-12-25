@@ -12,6 +12,10 @@ Database: Postgres on Neon.
 
 A restaurant is closed if `is_open` is false, or the India time is outside its opening hours. `CHECK_OPENING_HOURS=false` turns off the clock check for tests.
 
+## Accepted: orders above ₹2,000 (25 Dec)
+
+The first `place_order` for a confirmation is always refused, even with `second_confirmation: true`. The refusal is saved. Only a later call with `second_confirmation: true` places the order.
+
 ## Proposed (to confirm during design)
 
 Build:
@@ -25,7 +29,6 @@ Build:
 
 Small extras:
 - Extra allergy for one order.
-- Above ₹2,000, the first try fails and asks for a second approval.
 
 Skipped:
 - Web approval page for outside orders (the judges' tests could not use it).
