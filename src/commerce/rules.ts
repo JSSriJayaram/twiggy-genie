@@ -27,6 +27,14 @@ export function isOpen(r: Hours, now = new Date()): boolean {
     : time >= r.opens_at || time < r.closes_at; // closes after midnight
 }
 
+/** The first reason this dish cannot be ordered right now, or null. */
+export function dishProblem(dish: DishLabels & Hours & { city: string }, eater: Eater & { city: string }, now = new Date()) {
+  return (
+    blockedReason(dish, eater) ??
+    (dish.city !== eater.city ? "CITY_MISMATCH" : !isOpen(dish, now) ? "RESTAURANT_CLOSED" : null)
+  );
+}
+
 /** Straight-line travel at an assumed 20 km/h, which is 3 minutes per km. */
 export function travelMinutes(from: Point, to: Point): number {
   const rad = Math.PI / 180;

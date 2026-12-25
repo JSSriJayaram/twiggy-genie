@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { sendError } from "../errors.js";
 import { addItem, addItemSchema, CartError, clearCart, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
+import { cancelOrder, getOrder, placeOrder, placeOrderSchema, previewOrder } from "./orders.js";
 import { getMenu, searchFilters, searchRestaurants } from "./catalog.js";
 
 // Values in a URL are always text, so turn them into the types searchFilters expects.
@@ -25,13 +26,14 @@ const searchQuery = z
   }))
   .pipe(searchFilters);
 
-// Runs a cart action for the signed-in user and turns a CartError into the standard error shape.
-const cartRoute =
-  (action: (userId: string, req: Request, res: Response) => Promise<unknown>) =>
+// Runs a cart or order action for the signed-in user and turns a CartError into the standard error shape.
+// The result is wrapped as {[key]: result}, or sent as it is when key is null.
+const userRoute =
+  (key: "cart" | null, action: (userId: string, req: Request, res: Response) => Promise<unknown>) =>
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const cart = await action(res.locals.userId, req, res);
-      if (cart) res.json({ cart });
+      const result = await action(res.locals.userId, req, res);
+      if (result) res.json(key ? { [key]: result } : result);
     } catch (error) {
       if (error instanceof CartError) return sendError(res, error.status, error.code, error.message);
       next(error);
@@ -63,14 +65,14 @@ export function commerceRoutes() {
     }
   });
 
-  router.get("/cart", requireAuth, cartRoute((userId) => viewCart(userId)));
-  router.delete("/cart", requireAuth, cartRoute((userId) => clearCart(userId)));
-  router.delete("/cart/items/:dish_id", requireAuth, cartRoute((userId, req) => removeItem(userId, req.params.dish_id!)));
+  router.get("/cart", requireAuth, userRoute("cart", (userId) => viewCart(userId)));
+  router.delete("/cart", requireAuth, userRoute("cart", (userId) => clearCart(userId)));
+  router.delete("/cart/items/:dish_id", requireAuth, userRoute("cart", (userId, req) => removeItem(userId, req.params.dish_id!)));
 
   router.post(
     "/cart/items",
     requireAuth,
-    cartRoute(async (userId, req, res) => {
+    userRoute("cart", async (userId, req, res) => {
       const body = addItemSchema.safeParse(req.body);
       if (!body.success) return void invalid(res);
       return addItem(userId, body.data.dish_id, body.data.quantity);
@@ -80,10 +82,24 @@ export function commerceRoutes() {
   router.put(
     "/cart/items/:dish_id",
     requireAuth,
-    cartRoute(async (userId, req, res) => {
+    userRoute("cart", async (userId, req, res) => {
       const body = setQuantitySchema.safeParse(req.body);
       if (!body.success) return void invalid(res);
       return setQuantity(userId, req.params.dish_id!, body.data.quantity);
+    }),
+  );
+
+  router.post("/orders/preview", requireAuth, userRoute(null, (userId) => previewOrder(userId)));
+  router.get("/orders/:id", requireAuth, userRoute(null, (userId, req) => getOrder(userId, req.params.id!)));
+  router.post("/orders/:id/cancel", requireAuth, userRoute(null, (userId, req) => cancelOrder(userId, req.params.id!)));
+
+  router.post(
+    "/orders",
+    requireAuth,
+    userRoute(null, async (userId, req, res) => {
+      const body = placeOrderSchema.safeParse(req.body);
+      if (!body.success) return void sendError(res, 400, "VALIDATION_FAILED", "Send a confirmation_id");
+      return placeOrder(userId, body.data.confirmation_id, body.data.second_confirmation);
     }),
   );
 

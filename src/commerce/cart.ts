@@ -2,9 +2,9 @@
 // Every change runs in one transaction with the cart row locked, and raises the cart version.
 import type pg from "pg";
 import { z } from "zod";
-import { pool } from "../db/pool.js";
+import { pool, transaction } from "../db/pool.js";
 import { loadEater } from "./catalog.js";
-import { blockedReason, isOpen } from "./rules.js";
+import { blockedReason, dishProblem } from "./rules.js";
 
 export const MAX_QUANTITY = 100; // per dish
 export const quantitySchema = z.number().int().min(1).max(MAX_QUANTITY);
@@ -13,18 +13,22 @@ export const setQuantitySchema = z.strictObject({ quantity: quantitySchema });
 
 const ERRORS = {
   NOT_FOUND: [404, "No such dish"],
+  CONFIRMATION_INVALID: [409, "This confirmation cannot be used. Preview the order again"],
+  CONFIRMATION_EXPIRED: [409, "This confirmation has expired. Preview the order again"],
+  SECOND_CONFIRMATION_REQUIRED: [409, "This is a high total. Ask the user again, then send second_confirmation: true"],
+  INVALID_STATUS_TRANSITION: [409, "The order cannot change to that status"],
   ALLERGEN_CONFLICT: [409, "This dish contains one of your allergens"],
   DIET_CONFLICT: [409, "This dish does not fit your diet"],
   RESTAURANT_CLOSED: [409, "This restaurant is closed"],
   CITY_MISMATCH: [409, "This restaurant is in a different city"],
   CART_MIXED_RESTAURANTS: [409, "Your cart has dishes from another restaurant. Clear it first"],
-  VALIDATION_FAILED: [400, `At most ${MAX_QUANTITY} of one dish`],
+  VALIDATION_FAILED: [400, "The request is not valid"],
 } as const;
 
 export class CartError extends Error {
   readonly status: number;
-  constructor(readonly code: keyof typeof ERRORS) {
-    super(ERRORS[code][1]);
+  constructor(readonly code: keyof typeof ERRORS, message: string = ERRORS[code][1]) {
+    super(message);
     this.status = ERRORS[code][0];
   }
 }
@@ -63,38 +67,34 @@ export async function viewCart(userId: string) {
   };
 }
 
-type Cart = { id: string; restaurant_id: string | null };
+type Cart = { id: string; restaurant_id: string | null; version: number };
 
-// Locks this user's cart, runs the change, and raises the version if something changed.
+/** Creates the user's cart if needed and locks it until the transaction ends. */
+export async function lockCart(db: pg.PoolClient, userId: string): Promise<Cart> {
+  // "do update" is what locks a row that already exists.
+  const { rows } = await db.query(
+    `insert into carts (user_id) values ($1)
+     on conflict (user_id) do update set user_id = excluded.user_id
+     returning id, restaurant_id, version`,
+    [userId],
+  );
+  return rows[0];
+}
+
+// Runs a change on the locked cart and raises the version if something changed.
 async function changeCart(userId: string, change: (db: pg.PoolClient, cart: Cart) => Promise<boolean>) {
-  const db = await pool.connect();
-  try {
-    await db.query("begin");
-    // Creates the cart if needed. "do update" also locks an existing row until commit.
-    const { rows } = await db.query(
-      `insert into carts (user_id) values ($1)
-       on conflict (user_id) do update set user_id = excluded.user_id
-       returning id, restaurant_id`,
-      [userId],
+  await transaction(async (db) => {
+    const cart = await lockCart(db, userId);
+    if (!(await change(db, cart))) return;
+    // An empty cart belongs to no restaurant.
+    await db.query(
+      `update carts set version = version + 1, updated_at = now(),
+         restaurant_id = (select d.restaurant_id from cart_items i join dishes d on d.id = i.dish_id
+                          where i.cart_id = carts.id limit 1)
+       where id = $1`,
+      [cart.id],
     );
-    const cart: Cart = rows[0];
-    if (await change(db, cart)) {
-      // An empty cart belongs to no restaurant.
-      await db.query(
-        `update carts set version = version + 1, updated_at = now(),
-           restaurant_id = (select d.restaurant_id from cart_items i join dishes d on d.id = i.dish_id
-                            where i.cart_id = carts.id limit 1)
-         where id = $1`,
-        [cart.id],
-      );
-    }
-    await db.query("commit");
-  } catch (error) {
-    await db.query("rollback");
-    throw error;
-  } finally {
-    db.release();
-  }
+  });
   return viewCart(userId);
 }
 
@@ -109,11 +109,8 @@ async function checkDish(db: pg.PoolClient, userId: string, cart: Cart, dishId: 
   );
   const dish = rows[0];
   if (!dish) throw new CartError("NOT_FOUND");
-  const eater = await loadEater(userId, db);
-  const blocked = blockedReason(dish, eater);
-  if (blocked) throw new CartError(blocked);
-  if (dish.city !== eater.city) throw new CartError("CITY_MISMATCH");
-  if (!isOpen(dish, now)) throw new CartError("RESTAURANT_CLOSED");
+  const problem = dishProblem(dish, await loadEater(userId, db), now);
+  if (problem) throw new CartError(problem);
   if (cart.restaurant_id && cart.restaurant_id !== dish.restaurant_id) throw new CartError("CART_MIXED_RESTAURANTS");
 }
 
@@ -127,7 +124,7 @@ export function addItem(userId: string, dishId: string, quantity: number, now = 
        where cart_items.quantity + excluded.quantity <= $4`,
       [cart.id, dishId, quantity, MAX_QUANTITY],
     );
-    if (!result.rowCount) throw new CartError("VALIDATION_FAILED");
+    if (!result.rowCount) throw new CartError("VALIDATION_FAILED", `At most ${MAX_QUANTITY} of one dish`);
     return true;
   });
 }
