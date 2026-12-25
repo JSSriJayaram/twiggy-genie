@@ -37,7 +37,7 @@ Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`
 | POST | /api/auth/login | no | `{email, password}` returns `{token}` |
 | GET | /api/me | yes | profile |
 | PUT | /api/me | yes | update profile |
-| GET | /api/restaurants | yes | query: `cuisine`, `veg` (bool), `max_price_band`, `min_rating`, `max_eta` (minutes), `q`. Returns ETA = prep time + travel time |
+| GET | /api/restaurants | yes | query: `cuisine`, `veg` (bool), `max_price_band`, `min_rating`, `max_eta` (minutes), `q`. Returns ETA = prep time + travel time, and up to 5 matching dishes per restaurant |
 | GET | /api/restaurants/:id/menu | yes | dishes, already filtered by the user's diet and allergens, each with `excluded_reason` if hidden |
 | POST | /api/cart/items | yes | `{dish_id, quantity}` adds to the cart. Rejects closed restaurants, another city, a second restaurant and allergen/diet violations. Returns `{cart}` |
 | PUT | /api/cart/items/:dish_id | yes | `{quantity}` (1 to 100) sets the quantity, same checks as adding |
@@ -57,14 +57,19 @@ Each tool has a Zod input and output schema. Tool names are exact.
 
 | Tool | Input | Output |
 |---|---|---|
-| search_restaurants | `{query?, cuisine?, veg?, max_price_band?, min_rating?, max_eta_minutes?}` | `{restaurants: [{id, name, city, rating, eta_minutes, is_open}]}` |
-| get_menu | `{restaurant_id}` | `{dishes: [{id, name, price, veg_type, spice_level, allergens, eta_minutes}], hidden_count}` |
-| add_to_cart | `{dish_id, quantity}` | `{cart}` or error code |
+| search_restaurants | `{query?, cuisine?, veg?, max_price_band?, min_rating?, max_price?, min_spice_level?, max_spice_level?, max_eta_minutes?}` | `{restaurants: [{id, name, city, rating, eta_minutes, is_open, dishes}]}` |
+| get_menu | `{restaurant_id}` | `{restaurant_id, is_open, dishes: [{id, name, price, veg_type, spice_level, allergens, eta_minutes}], hidden_count}` |
+| add_to_cart | `{dish_id, quantity}` | `{cart}` |
+| update_cart_item | `{dish_id, quantity}` | `{cart}` |
+| remove_from_cart | `{dish_id}` | `{cart}` |
+| clear_cart | `{}` | `{cart}` |
 | view_cart | `{}` | `{cart}` |
-| preview_order | `{}` | `{confirmation_id, expires_at, total, eta_minutes, items, needs_second_confirmation}` |
+| preview_order | `{}` | `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation, next_step}` |
 | place_order | `{confirmation_id, second_confirmation?}` | `{order_id, status}` |
-| track_order | `{order_id}` | `{status, events}` |
-| cancel_order | `{order_id}` | `{status}` |
+| track_order | `{order_id}` | `{order_id, status, events, total, eta_minutes, items}` |
+| cancel_order | `{order_id}` | `{order_id, status}` |
+
+A refused tool call returns `isError: true` with `{"error": {"code", "message"}}` as text.
 
 ## Guardrail rules (enforced in the service layer)
 1. Allergen: a dish with any of the user's allergens is never added and never shown as orderable.

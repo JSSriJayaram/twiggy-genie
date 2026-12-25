@@ -6,13 +6,21 @@ import { pool } from "../db/pool.js";
 import { blockedReason, isOpen, travelMinutes, type Eater, type Point } from "./rules.js";
 
 export const searchFilters = z.strictObject({
-  query: z.string().trim().min(1).max(100).optional(),
-  cuisine: z.string().trim().min(1).max(50).optional(),
-  veg: z.boolean().optional(), // true = has veg dishes this user can eat
-  max_price_band: z.number().int().min(1).max(4).optional(),
-  min_rating: z.number().min(0).max(5).optional(),
-  max_eta_minutes: z.number().int().positive().optional(),
+  query: z.string().trim().min(1).max(100).optional().describe("One word or phrase found in a restaurant, cuisine or dish name"),
+  cuisine: z.string().trim().min(1).max(50).optional().describe("Exact cuisine, for example North Indian"),
+  veg: z.boolean().optional().describe("true = only veg dishes"),
+  max_price_band: z.number().int().min(1).max(4).optional().describe("Restaurant price level, 1 (cheap) to 4"),
+  min_rating: z.number().min(0).max(5).optional().describe("Lowest restaurant rating"),
+  max_price: z.number().int().positive().optional().describe("Highest price of one dish, in rupees"),
+  min_spice_level: z.number().int().min(0).max(5).optional().describe("0 is mild, 5 is very spicy"),
+  max_spice_level: z.number().int().min(0).max(5).optional(),
+  max_eta_minutes: z.number().int().positive().optional().describe("Longest delivery time in minutes"),
 });
+
+const DISHES_PER_RESTAURANT = 5;
+
+type FoundDish = { id: string; name: string; price: number; veg_type: string; spice_level: number; rating: number; eta_minutes: number };
+type FoundRestaurant = { id: string; name: string; city: string; rating: number; eta_minutes: number; is_open: boolean; dishes: FoundDish[] };
 
 /** The user's diet, allergies (including the extra ones on the cart) and location. */
 // Inside a transaction, pass its connection as db.
@@ -36,7 +44,8 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
   const { rows } = await pool.query(
     `select r.id, r.name, r.city, r.cuisine, r.rating, r.price_band, r.lat, r.lng,
             r.is_open, r.opens_at, r.closes_at,
-            d.name as dish_name, d.veg_type, d.jain_friendly, d.allergens, d.prep_minutes
+            d.id as dish_id, d.name as dish_name, d.veg_type, d.jain_friendly, d.allergens, d.prep_minutes,
+            d.price, d.spice_level, d.rating as dish_rating
      from restaurants r join dishes d on d.restaurant_id = r.id
      where r.city = $1
        and ($2::text is null or lower(r.cuisine) = lower($2))
@@ -46,22 +55,38 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
   );
 
   const q = filters.query?.toLowerCase();
-  const found = new Map<string, { id: string; name: string; city: string; rating: number; eta_minutes: number; is_open: boolean }>();
+  const found = new Map<string, FoundRestaurant>();
   for (const row of rows) {
     if (blockedReason(row, user)) continue;
     if (filters.veg && row.veg_type !== "veg") continue;
     if (q && ![row.name, row.cuisine, row.dish_name].some((text: string) => text.toLowerCase().includes(q))) continue;
-    // Delivery time of the quickest dish this user can eat.
+    if (filters.max_price !== undefined && row.price > filters.max_price) continue;
+    if (filters.min_spice_level !== undefined && row.spice_level < filters.min_spice_level) continue;
+    if (filters.max_spice_level !== undefined && row.spice_level > filters.max_spice_level) continue;
     const eta = row.prep_minutes + travelMinutes(row, user);
-    const known = found.get(row.id);
-    if (known) known.eta_minutes = Math.min(known.eta_minutes, eta);
-    else found.set(row.id, { id: row.id, name: row.name, city: row.city, rating: row.rating, eta_minutes: eta, is_open: isOpen(row, now) });
+    if (filters.max_eta_minutes && eta > filters.max_eta_minutes) continue;
+
+    let restaurant = found.get(row.id);
+    if (!restaurant) {
+      restaurant = { id: row.id, name: row.name, city: row.city, rating: row.rating, eta_minutes: eta, is_open: isOpen(row, now), dishes: [] };
+      found.set(row.id, restaurant);
+    }
+    // Delivery time of the quickest dish that matches.
+    restaurant.eta_minutes = Math.min(restaurant.eta_minutes, eta);
+    const { dish_id: id, dish_name: name, price, veg_type, spice_level, dish_rating: rating } = row;
+    restaurant.dishes.push({ id, name, price, veg_type, spice_level, rating, eta_minutes: eta });
   }
 
-  return [...found.values()]
-    .filter((r) => !filters.max_eta_minutes || r.eta_minutes <= filters.max_eta_minutes)
-    // Open first, then best rated, then quickest.
-    .sort((a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_minutes - b.eta_minutes);
+  // Only the best few dishes of each restaurant, so the answer stays short.
+  for (const restaurant of found.values()) {
+    restaurant.dishes.sort((a, b) => b.rating - a.rating || a.price - b.price || a.id.localeCompare(b.id));
+    restaurant.dishes.length = Math.min(restaurant.dishes.length, DISHES_PER_RESTAURANT);
+  }
+
+  // Open first, then best rated, then quickest.
+  return [...found.values()].sort(
+    (a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_minutes - b.eta_minutes,
+  );
 }
 
 /** The menu split into what this user may order and what is hidden. Null if there is no such restaurant. */
