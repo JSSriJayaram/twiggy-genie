@@ -2,7 +2,9 @@
 import express from "express";
 import { authRoutes } from "./auth/routes.js";
 import { commerceRoutes } from "./commerce/routes.js";
+import { requireAuth } from "./auth/middleware.js";
 import { errorHandler, sendError } from "./errors.js";
+import { mcpRoute } from "./mcp/server.js";
 
 export function createApp() {
   const app = express();
@@ -14,6 +16,7 @@ export function createApp() {
 
   app.use("/api", authRoutes());
   app.use("/api", commerceRoutes());
+  app.all("/mcp", requireAuth, mcpRoute());
   // New routers go here, above the two handlers below.
 
   app.use((_req, res) => sendError(res, 404, "NOT_FOUND", "No such route"));
