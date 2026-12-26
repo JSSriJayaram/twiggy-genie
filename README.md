@@ -4,10 +4,10 @@ A food ordering backend that an AI can use safely. It has a REST API (`/api`) an
 
 ## Get a test token
 
-Replace `https://YOUR-APP.onrender.com` with the live address, or `http://localhost:3000` on your machine.
+Live: `https://twiggy-genie-1tqt.onrender.com`. On your own machine use `http://localhost:3000` instead.
 
 ```bash
-curl -X POST https://YOUR-APP.onrender.com/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+curl -X POST https://twiggy-genie-1tqt.onrender.com/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
 This creates a new test user and returns `{"token": "..."}`. The token lasts 7 days.
@@ -19,18 +19,18 @@ This creates a new test user and returns `{"token": "..."}`. The token lasts 7 d
 
 ## Connect an MCP client
 
-URL: `https://YOUR-APP.onrender.com/mcp` (Streamable HTTP). Header: `Authorization: Bearer <token>`.
+URL: `https://twiggy-genie-1tqt.onrender.com/mcp` (Streamable HTTP). Header: `Authorization: Bearer <token>`.
 
 Many AI apps accept a config like this (key names differ a little):
 
 ```json
-{ "mcpServers": { "twiggy": { "type": "http", "url": "https://YOUR-APP.onrender.com/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+{ "mcpServers": { "twiggy": { "type": "http", "url": "https://twiggy-genie-1tqt.onrender.com/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
 ```
 
 Or try it with MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli https://YOUR-APP.onrender.com/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-1tqt.onrender.com/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
 ```
 
 Then ask for something like "spicy veg food under 300".
@@ -73,7 +73,7 @@ npm run dev
 1. Sign in to Render with GitHub.
 2. Choose **New**, then **Blueprint**, and pick this repository. `render.yaml` sets the region (Singapore), build, start and health check.
 3. When asked for `DATABASE_URL`, paste the Neon connection string. Render makes `TOKEN_SECRET` itself.
-4. Apply, wait for the deploy to finish, then open `https://YOUR-APP.onrender.com/health`. It shows `{"status":"ok",...}`.
+4. Apply, wait for the deploy to finish, then open `https://twiggy-genie-1tqt.onrender.com/health`. It shows `{"status":"ok",...}`.
 
 On the free plan the service sleeps after 15 minutes without traffic, and the next request takes up to a minute.
 

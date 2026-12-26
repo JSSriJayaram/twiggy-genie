@@ -27,4 +27,4 @@ services:
       - key: SIM_SECONDS_PER_MINUTE
         value: "60"
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3" # tested on the live site: fewer and the rate limits count the wrong address
