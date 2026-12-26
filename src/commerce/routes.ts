@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { sendError } from "../errors.js";
 import { addExtraAllergens, addItem, addItemSchema, CartError, clearCart, extraAllergySchema, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
-import { cancelOrder, getOrder, placeOrder, placeOrderSchema, previewOrder } from "./orders.js";
+import { cancelOrder, getOrder, listOrders, placeOrder, placeOrderSchema, previewOrder } from "./orders.js";
 import { getMenu, searchFilters, searchRestaurants } from "./catalog.js";
 
 // Values in a URL are always text, so turn them into the types searchFilters expects.
@@ -29,7 +29,7 @@ const searchQuery = z
 // Runs a cart or order action for the signed-in user and turns a CartError into the standard error shape.
 // The result is wrapped as {[key]: result}, or sent as it is when key is null.
 const userRoute =
-  (key: "cart" | null, action: (userId: string, req: Request, res: Response) => Promise<unknown>) =>
+  (key: "cart" | "orders" | null, action: (userId: string, req: Request, res: Response) => Promise<unknown>) =>
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await action(res.locals.userId, req, res);
@@ -100,6 +100,7 @@ export function commerceRoutes() {
   );
 
   router.post("/orders/preview", requireAuth, userRoute(null, (userId) => previewOrder(userId)));
+  router.get("/orders", requireAuth, userRoute("orders" as const, (userId) => listOrders(userId)));
   router.get("/orders/:id", requireAuth, userRoute(null, (userId, req) => getOrder(userId, req.params.id!)));
   router.post("/orders/:id/cancel", requireAuth, userRoute(null, (userId, req) => cancelOrder(userId, req.params.id!)));
 

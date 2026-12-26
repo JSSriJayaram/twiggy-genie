@@ -47,9 +47,14 @@ Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`
 | DELETE | /api/cart | yes | clear the cart |
 | POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation, budget, over_budget, extra_allergens}`. Needs a delivery address |
 | POST | /api/orders | yes | `{confirmation_id, second_confirmation?}`, returns `{order_id, status}`. Fails unless the ID is valid, unexpired, unused, belongs to this user, and the cart, safety rules and prices are unchanged |
+| GET | /api/orders | yes | the newest 5 order ids, `{orders: [{id}]}` |
 | GET | /api/orders/:id | yes | status and events |
 | POST | /api/orders/:id/cancel | yes | only before OUT_FOR_DELIVERY |
 | POST | /api/eval/token | no (test only) | `{diet, allergens, city, budget}` creates a fresh user with that profile, returns `{token}`. Enabled only when `ENABLE_EVAL_ROUTES=true` |
+| POST | /api/chat | yes | `{message}`. Server-sent events: `text`, `tool`, `preview`, `order`, `error`, then `done` with the turn record. 10 a minute per user |
+| POST | /api/chat/confirm | yes | `{preview}` (the number shown on the bill). Places that order. Same events |
+| POST | /api/chat/preview | yes | the bill for the current cart, with a `preview` number and no confirmation id |
+| DELETE | /api/chat | yes | starts a new chat |
 | GET | /health | no | `{status: "ok"}` |
 
 ## MCP tools (on `/mcp`, bearer token per user)
