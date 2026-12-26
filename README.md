@@ -1,6 +1,21 @@
 # Twiggy Genie
 
-A food ordering backend that an AI can use safely. It has a REST API (`/api`) and an MCP server (`/mcp`) over the same rules: diet, allergies, opening hours, one restaurant per cart, and a preview that must happen before an order.
+Food ordering that an AI can use safely. It has a web chat (Genie), a REST API (`/api`) and an MCP server (`/mcp`) over the same rules: diet, allergies, opening hours, one restaurant per cart, and a preview that must happen before an order.
+
+## Use the web app
+
+Open `https://twiggy-genie-1tqt.onrender.com`, sign up, and tell Genie what you want to eat. It searches, fills the cart and shows the bill. Nothing is ordered until you press **Confirm** or reply "yes" as your very next message. Restaurants are closed late at night (India time), so ordering is refused then.
+
+How the chat stays safe, all in code:
+
+- The model has no tool that places or cancels an order, or changes your profile. The server keeps the confirmation ID and places the order itself.
+- Diet and allergies are checked by the same code as the API. Restaurant descriptions are never sent to the model.
+- Text from the model and the dataset is shown as plain text, never as HTML.
+- 10 chat requests a minute per user (`CHAT_RATE_LIMIT`). The Groq key stays on the server.
+
+The model is [Groq](https://console.groq.com)'s free plan. The server tries `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then `qwen/qwen3.8-27b` (change with `GROQ_MODELS`, comma separated), because each has its own small limit (about 100 requests a day). To use another provider, replace `src/agent/model.ts`.
+
+Each chat answer ends with a `done` event holding the models used, tokens, time taken and tool calls, for evaluation.
 
 ## Get a test token
 
@@ -52,7 +67,7 @@ Needs Node 22.9 or newer, a Postgres database and the dataset in `data/raw/`.
 cp .env.example .env
 ```
 
-Fill in `DATABASE_URL` and `TOKEN_SECRET` (`openssl rand -hex 32`), then:
+Fill in `DATABASE_URL`, `TOKEN_SECRET` (`openssl rand -hex 32`) and `GROQ_API_KEY` (only the chat needs it), then:
 
 ```bash
 npm install
@@ -72,7 +87,7 @@ npm run dev
 
 1. Sign in to Render with GitHub.
 2. Choose **New**, then **Blueprint**, and pick this repository. `render.yaml` sets the region (Singapore), build, start and health check.
-3. When asked for `DATABASE_URL`, paste the Neon connection string. Render makes `TOKEN_SECRET` itself.
+3. When asked, paste the Neon connection string as `DATABASE_URL` and your Groq key as `GROQ_API_KEY`. Render makes `TOKEN_SECRET` itself. For a service that already exists, add `GROQ_API_KEY` on its **Environment** page.
 4. Apply, wait for the deploy to finish, then open `https://twiggy-genie-1tqt.onrender.com/health`. It shows `{"status":"ok",...}`.
 
 On the free plan the service sleeps after 15 minutes without traffic, and the next request takes up to a minute.

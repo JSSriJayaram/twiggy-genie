@@ -167,6 +167,12 @@ async function details(db: pg.PoolClient, order: Record<string, any>) {
   return { id, restaurant_id, total, status, delivery_address, eta_minutes, placed_at, items: items.rows, events: events.rows };
 }
 
+/** The user's newest orders. */
+export async function listOrders(userId: string, limit = 5) {
+  const { rows } = await pool.query("select id from orders where user_id = $1 order by placed_at desc limit $2", [userId, limit]);
+  return rows as { id: string }[];
+}
+
 export function getOrder(userId: string, orderId: string, now = new Date()) {
   return transaction(async (db) => details(db, await currentOrder(db, userId, orderId, now)));
 }

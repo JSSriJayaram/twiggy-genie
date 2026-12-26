@@ -1,0 +1,297 @@
+// The web app. All text from the model or the dataset is added with textContent, never as HTML.
+const $ = (selector, root = document) => root.querySelector(selector);
+let token = sessionStorage.getItem("token");
+
+// Makes an element. Strings become text nodes, so nothing is ever read as HTML.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+const rupees = (n) => `₹${n}`;
+
+function notice(message = "") {
+  $("#notice").textContent = message;
+  $("#notice").hidden = !message;
+}
+
+async function request(method, path, body) {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: { ...(body && { "content-type": "application/json" }), ...(token && { authorization: `Bearer ${token}` }) },
+    body: body && JSON.stringify(body),
+  });
+  if (response.ok) return response;
+  if (response.status === 401 && token) signOut();
+  const data = await response.json().catch(() => null);
+  throw new Error(data?.error?.message ?? "The server did not answer. Try again");
+}
+const api = async (method, path, body) => {
+  const response = await request(method, path, body);
+  return response.status === 204 ? null : response.json();
+};
+// Runs an action and shows its error, if any, at the top of the page.
+const attempt = async (work) => {
+  notice();
+  try {
+    await work();
+  } catch (error) {
+    notice(error.message);
+  }
+};
+
+// ---- Screens ----
+function show(view) {
+  for (const id of ["auth", "chat", "orders", "profile"]) $(`#${id}`).hidden = id !== view;
+  $("nav").hidden = view === "auth";
+  for (const button of document.querySelectorAll("nav [data-view]")) button.ariaCurrent = button.dataset.view === view ? "page" : null;
+  if (view === "chat") attempt(loadCart);
+  if (view === "orders") attempt(loadOrders);
+  if (view === "profile") attempt(loadProfile);
+}
+function signIn(newToken) {
+  token = newToken;
+  sessionStorage.setItem("token", token);
+  show("chat");
+}
+function signOut() {
+  token = null;
+  sessionStorage.removeItem("token");
+  $("#log").replaceChildren();
+  show("auth");
+}
+
+// ---- Profile forms (sign up and edit share the fields) ----
+for (const slot of document.querySelectorAll(".profile-fields")) slot.append($("#profile-template").content.cloneNode(true));
+
+function profileFrom(form) {
+  const data = new FormData(form);
+  return {
+    ...Object.fromEntries(data),
+    allergens: data.getAll("allergens"),
+    default_budget: data.get("default_budget") ? Number(data.get("default_budget")) : null,
+  };
+}
+let savedCity;
+async function loadProfile() {
+  const me = await api("GET", "/me");
+  const form = $("#profile-form");
+  savedCity = me.city;
+  for (const name of ["name", "city", "address_text", "diet", "default_budget"]) form.elements[name].value = me[name] ?? "";
+  for (const box of form.querySelectorAll("[name=allergens]")) box.checked = me.allergens.includes(box.value);
+}
+
+// ---- Chat ----
+function bubble(who, text = "") {
+  const node = el("div", { className: `message ${who}`, textContent: text });
+  $("#log").append(node);
+  node.scrollIntoView({ block: "end" });
+  return node;
+}
+
+let lastConfirm; // the button of the newest bill
+
+// The server keeps the confirmation id. The page only knows the preview number.
+function ticket(bill) {
+  for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+  const confirm = el("button", { className: "confirm", textContent: `Confirm order, ${rupees(bill.total)}` });
+  lastConfirm = confirm;
+  confirm.onclick = () => {
+    if (sending) return;
+    confirm.disabled = true;
+    bubble("user", "Confirm");
+    send("/chat/confirm", { preview: bill.preview });
+  };
+  const node = el(
+    "div",
+    { className: "ticket" },
+    el("h3", { textContent: "Order preview" }),
+    el("ul", {}, ...bill.items.map((i) => el("li", {}, el("span", { textContent: `${i.quantity} × ${i.name}` }), el("span", { textContent: rupees(i.unit_price * i.quantity) })))),
+    el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(bill.total) })),
+    el("p", { textContent: `Deliver to ${bill.delivery_address}, about ${bill.eta_minutes} minutes` }),
+    bill.over_budget && el("p", { className: "warn", textContent: `This is ${rupees(bill.total - bill.budget)} over your usual budget of ${rupees(bill.budget)}.` }),
+    bill.extra_allergens.length && el("p", { textContent: `Also avoiding for this order: ${bill.extra_allergens.join(", ")}` }),
+    bill.needs_second_confirmation && el("p", { className: "warn", textContent: "High total: you will be asked to confirm twice." }),
+    confirm,
+  );
+  $("#log").append(node);
+  node.scrollIntoView({ block: "end" });
+}
+
+function toolLine({ name, arguments: args, ok, error }) {
+  const detail = typeof args === "string" ? args : JSON.stringify(args);
+  $("#log").append(
+    el("details", { className: ok ? "tool" : "tool failed" }, el("summary", { textContent: ok ? name : `${name}: ${error}` }), el("code", { textContent: detail })),
+  );
+}
+
+let sending = false;
+// Sends a chat request and draws the events as they arrive.
+async function send(path, body) {
+  if (sending) return;
+  sending = true;
+  $("#ask .primary").disabled = true;
+  const thinking = bubble("genie waiting", "Genie is working");
+  let answer;
+  const events = {
+    text: ({ text }) => {
+      answer ??= bubble("genie");
+      answer.textContent += text;
+      answer.scrollIntoView({ block: "end" });
+    },
+    tool: (data) => {
+      toolLine(data);
+      answer = null;
+      loadCart().catch(() => {});
+    },
+    preview: ticket,
+    order: () => {
+      for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+    },
+    error: ({ message }) => bubble("genie failed", message),
+    done: (turn) => {
+      // A high total: the same button must work a second time.
+      if (turn.outcome === "second_confirmation") lastConfirm.disabled = false;
+      $("#log").append(el("p", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
+    },
+  };
+  try {
+    notice();
+    const response = await request("POST", path, body);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      const blocks = (buffer + part.value).split("\n\n");
+      buffer = blocks.pop();
+      for (const block of blocks) {
+        const [, event, data] = block.match(/^event: (\w+)\ndata: (.*)$/) ?? [];
+        thinking.remove();
+        events[event]?.(JSON.parse(data));
+      }
+    }
+  } catch (error) {
+    bubble("genie failed", error.message);
+    if (path === "/chat/confirm") lastConfirm.disabled = false;
+  }
+  thinking.remove();
+  sending = false;
+  $("#ask .primary").disabled = false;
+  attempt(loadCart);
+}
+
+// ---- Cart ----
+async function loadCart() {
+  const { cart } = await api("GET", "/cart");
+  const change = (method, id, body) => () =>
+    attempt(async () => {
+      await api(method, `/cart/items/${id}`, body);
+      await loadCart();
+    });
+  if (!cart.items.length) {
+    $("#cart").replaceChildren(el("p", { textContent: "Nothing yet. Ask Genie for something to eat." }));
+    return;
+  }
+  const review = el("button", { className: "primary", textContent: "Review order" });
+  review.onclick = () => attempt(async () => ticket(await api("POST", "/chat/preview")));
+  $("#cart").replaceChildren(
+    el("p", { className: "from", textContent: cart.restaurant_name }),
+    el(
+      "ul",
+      {},
+      ...cart.items.map((i) =>
+        el(
+          "li",
+          {},
+          el("span", { textContent: i.name }),
+          el("span", { textContent: rupees(i.line_total) }),
+          el(
+            "div",
+            { className: "quantity" },
+            el("button", { textContent: "−", ariaLabel: `One less ${i.name}`, onclick: i.quantity > 1 ? change("PUT", i.dish_id, { quantity: i.quantity - 1 }) : change("DELETE", i.dish_id) }),
+            el("span", { textContent: i.quantity }),
+            el("button", { textContent: "+", ariaLabel: `One more ${i.name}`, onclick: change("PUT", i.dish_id, { quantity: i.quantity + 1 }) }),
+            el("button", { className: "quiet", textContent: "Remove", onclick: change("DELETE", i.dish_id) }),
+          ),
+          i.blocked_reason && el("p", { className: "warn", textContent: "Not safe for your profile. Remove it." }),
+        ),
+      ),
+    ),
+    el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
+    cart.over_budget && el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }),
+    review,
+  );
+}
+
+// ---- Orders ----
+const STATUS = { PLACED: "Placed", ACCEPTED: "Accepted", PREPARING: "Preparing", OUT_FOR_DELIVERY: "Out for delivery", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+let orderTimer;
+async function loadOrders() {
+  clearTimeout(orderTimer);
+  const { orders } = await api("GET", "/orders");
+  const details = await Promise.all(orders.map((o) => api("GET", `/orders/${o.id}`)));
+  const cards = details.map((order) => {
+    const cancel = ["PLACED", "ACCEPTED", "PREPARING"].includes(order.status) && el("button", { textContent: "Cancel order" });
+    if (cancel) {
+      cancel.onclick = () => {
+        if (window.confirm("Cancel this order?")) attempt(async () => (await api("POST", `/orders/${order.id}/cancel`), loadOrders()));
+      };
+    }
+    return el(
+      "article",
+      {},
+      el("h3", { textContent: STATUS[order.status] }),
+      el("p", { textContent: `${order.items.map((i) => `${i.quantity} × ${i.dish_name}`).join(", ")}. ${rupees(order.total)}, about ${order.eta_minutes} minutes.` }),
+      el("ol", {}, ...order.events.map((e) => el("li", { textContent: `${STATUS[e.status]} at ${new Date(e.at).toLocaleTimeString()}` }))),
+      cancel,
+    );
+  });
+  $("#order-list").replaceChildren(...(cards.length ? cards : [el("p", { textContent: "No orders yet." })]));
+  // Keep the status fresh while this screen is open.
+  orderTimer = setTimeout(() => !$("#orders").hidden && attempt(loadOrders), 10_000);
+}
+
+// ---- Buttons and forms ----
+for (const button of document.querySelectorAll("nav [data-view]")) button.onclick = () => show(button.dataset.view);
+$("#logout").onclick = signOut;
+for (const mode of ["login", "signup"]) {
+  $(`#show-${mode}`).onclick = () => {
+    for (const other of ["login", "signup"]) {
+      $(`#${other}`).hidden = other !== mode;
+      $(`#show-${other}`).ariaPressed = other === mode;
+    }
+  };
+}
+$("#login").onsubmit = (event) => {
+  event.preventDefault();
+  attempt(async () => signIn((await api("POST", "/auth/login", Object.fromEntries(new FormData(event.target)))).token));
+};
+$("#signup").onsubmit = (event) => {
+  event.preventDefault();
+  attempt(async () => signIn((await api("POST", "/auth/signup", profileFrom(event.target))).token));
+};
+$("#profile-form").onsubmit = (event) => {
+  event.preventDefault();
+  attempt(async () => {
+    const profile = profileFrom(event.target);
+    // A new city: forget the old map point, so delivery time uses the new city's centre.
+    await api("PUT", "/me", { ...profile, ...(profile.city !== savedCity && { lat: null, lng: null }) });
+    savedCity = profile.city;
+    notice("Profile saved.");
+  });
+};
+$("#ask").onsubmit = (event) => {
+  event.preventDefault();
+  const input = event.target.elements.message;
+  const message = input.value.trim();
+  if (!message || sending) return;
+  input.value = "";
+  bubble("user", message);
+  send("/chat", { message });
+};
+$("#new-chat").onclick = () =>
+  attempt(async () => {
+    await api("DELETE", "/chat");
+    $("#log").replaceChildren();
+  });
+
+show(token ? "chat" : "auth");

@@ -1,0 +1,57 @@
+/* Ink on a cool counter top, turmeric for the one button that spends money. */
+:root { --ink: #1c2148; --ground: #e9ecf5; --paper: #fff; --turmeric: #f4b400; --leaf: #1d6b45; --chili: #b3311d; --line: #c6cbe0; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 24px; background: var(--ink); color: #fff; }
+h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.1rem; margin: 0 0 12px; }
+h3 { font-size: 1rem; margin: 0 0 8px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 6px 12px; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.quiet { background: transparent; border-color: transparent; text-decoration: underline; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+nav button { background: transparent; border-color: transparent; color: #fff; }
+nav [aria-current="page"], .choice [aria-pressed="true"] { background: var(--turmeric); color: var(--ink); border-color: var(--turmeric); }
+input:not([type="checkbox"]), select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+label { display: block; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#notice { margin: 0; padding: 10px 24px; background: var(--turmeric); }
+#auth, #orders, #profile { max-width: 520px; margin: 24px auto; padding: 0 16px; }
+.lead { font-size: 1.4rem; line-height: 1.35; }
+.choice { display: flex; gap: 8px; margin-bottom: 16px; }
+form, .profile-fields { display: grid; gap: 12px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; max-width: 1040px; margin: 0 auto; padding: 16px; }
+.talk { display: flex; flex-direction: column; min-height: calc(100vh - 100px); }
+#log { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
+.message { max-width: 75ch; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message.user { align-self: flex-end; background: var(--ink); color: #fff; }
+.message.genie { align-self: flex-start; background: var(--paper); }
+.message.waiting { opacity: 0.6; }
+.message.failed, .warn, .tool.failed { color: var(--chili); }
+.tool, .meter { margin: 0; font-size: 0.8rem; opacity: 0.8; }
+.tool code { display: block; overflow-wrap: anywhere; padding: 4px 14px; }
+#ask { position: sticky; bottom: 0; grid-template-columns: minmax(0, 1fr) auto auto; padding: 10px 0; background: var(--ground); }
+aside { align-self: start; position: sticky; top: 16px; background: var(--paper); border-radius: 12px; padding: 16px; }
+ul { list-style: none; margin: 0; padding: 0; }
+aside li, .ticket li, .total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+aside li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.quantity { width: 100%; display: flex; align-items: center; gap: 8px; }
+.quantity button { padding: 0 10px; }
+.from { margin: 0; font-weight: 600; }
+.total { font-weight: 700; }
+/* The bill: a torn-off kitchen ticket. */
+.ticket { align-self: flex-start; width: min(100%, 420px); background: var(--paper); padding: 18px 18px 26px; border-top: 6px solid var(--turmeric);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 100% repeat-x; font-variant-numeric: tabular-nums; }
+.ticket li, .ticket .total { border-bottom: 2px dashed var(--line); padding: 6px 0; margin: 0; }
+.confirm { width: 100%; background: var(--turmeric); border-color: var(--turmeric); font-weight: 700; padding: 10px; }
+article { background: var(--paper); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+article h3 { color: var(--leaf); }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; }
+  .talk { min-height: 60vh; }
+}
