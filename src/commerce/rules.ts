@@ -16,6 +16,11 @@ export function blockedReason(dish: DishLabels, eater: Eater): "ALLERGEN_CONFLIC
   return allowed ? null : "DIET_CONFLICT"; // an unknown diet allows nothing
 }
 
+/** A warning only: the saved budget is the user's preference, so they may choose to go over it. */
+export function isOverBudget(total: number, budget: number | null): boolean {
+  return budget !== null && total > budget;
+}
+
 /** Open = the restaurant says so AND the India time is inside its hours. */
 export function isOpen(r: Hours, now = new Date()): boolean {
   if (!r.is_open) return false;

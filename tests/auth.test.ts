@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
+import { evalTokenBody } from "../src/auth/schemas.js";
 import { createApp } from "../src/app.js";
 import { hashToken } from "../src/auth/token.js";
 import { pool } from "../src/db/pool.js";
@@ -193,4 +194,11 @@ test("the eval route is rate limited", async () => {
   const url = await start();
   for (let i = 0; i < 60; i++) await call("POST", "/api/eval/token", { body: {}, url });
   assert.equal((await call("POST", "/api/eval/token", { body: {}, url })).status, 429);
+});
+
+test("the eval token body accepts any letter case and plural allergen names", () => {
+  const body = evalTokenBody.parse({ diet: "Veg", city: "bengaluru", allergens: ["Peanuts", "tree nut", "DAIRY"] });
+  assert.deepEqual([body.diet, body.city, body.allergens], ["veg", "Bengaluru", ["peanut", "tree_nut", "dairy"]]);
+  assert.equal(evalTokenBody.safeParse({ diet: "veg", city: "Kochi" }).success, false);
+  assert.equal(evalTokenBody.safeParse({ diet: "veg", city: "Pune", allergens: ["fish"] }).success, false);
 });

@@ -2,7 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { sendError } from "../errors.js";
-import { addItem, addItemSchema, CartError, clearCart, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
+import { addExtraAllergens, addItem, addItemSchema, CartError, clearCart, extraAllergySchema, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
 import { cancelOrder, getOrder, placeOrder, placeOrderSchema, previewOrder } from "./orders.js";
 import { getMenu, searchFilters, searchRestaurants } from "./catalog.js";
 
@@ -49,7 +49,7 @@ export function commerceRoutes() {
     try {
       const filters = searchQuery.safeParse(req.query);
       if (!filters.success) return sendError(res, 400, "VALIDATION_FAILED", "A search filter is not valid");
-      res.json({ restaurants: await searchRestaurants(res.locals.userId, filters.data) });
+      res.json(await searchRestaurants(res.locals.userId, filters.data));
     } catch (error) {
       next(error);
     }
@@ -68,6 +68,16 @@ export function commerceRoutes() {
   router.get("/cart", requireAuth, userRoute("cart", (userId) => viewCart(userId)));
   router.delete("/cart", requireAuth, userRoute("cart", (userId) => clearCart(userId)));
   router.delete("/cart/items/:dish_id", requireAuth, userRoute("cart", (userId, req) => removeItem(userId, req.params.dish_id!)));
+
+  router.post(
+    "/cart/allergens",
+    requireAuth,
+    userRoute("cart", async (userId, req, res) => {
+      const body = extraAllergySchema.safeParse(req.body);
+      if (!body.success) return void sendError(res, 400, "VALIDATION_FAILED", "Send a list of known allergens");
+      return addExtraAllergens(userId, body.data.allergens);
+    }),
+  );
 
   router.post(
     "/cart/items",

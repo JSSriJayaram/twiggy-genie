@@ -8,6 +8,10 @@ import { mcpRoute } from "./mcp/server.js";
 
 export function createApp() {
   const app = express();
+  // Behind a hosting proxy, req.ip is the proxy's address. This many proxies are trusted to pass on the
+  // real one, which the rate limits use. Leave it unset on your own machine.
+  const proxies = Number(process.env.TRUST_PROXY_HOPS) || 0;
+  if (proxies) app.set("trust proxy", proxies);
   app.use(express.json({ limit: "20kb" }));
 
   app.get("/health", (_req, res) => {

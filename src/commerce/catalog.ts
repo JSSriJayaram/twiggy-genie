@@ -17,16 +17,24 @@ export const searchFilters = z.strictObject({
   max_eta_minutes: z.number().int().positive().optional().describe("Longest delivery time in minutes"),
 });
 
+const RESTAURANTS_PER_SEARCH = 8; // a long answer costs the AI time and money
 const DISHES_PER_RESTAURANT = 5;
 
 type FoundDish = { id: string; name: string; price: number; veg_type: string; spice_level: number; rating: number; eta_minutes: number };
-type FoundRestaurant = { id: string; name: string; city: string; rating: number; eta_minutes: number; is_open: boolean; dishes: FoundDish[] };
+type FoundRestaurant = { id: string; name: string; cuisine: string; city: string; rating: number; eta_minutes: number; is_open: boolean; dishes: FoundDish[] };
 
-/** The user's diet, allergies (including the extra ones on the cart) and location. */
+export type User = Eater & Point & {
+  city: string;
+  budget: number | null; // the saved default_budget, per order. null = none saved
+  extra_allergens: string[]; // for this one order; already included in allergens
+};
+
+/** The user's diet, allergies (including the extra ones on the cart), location and budget. */
 // Inside a transaction, pass its connection as db.
-export async function loadEater(userId: string, db: Pick<typeof pool, "query"> = pool): Promise<Eater & Point & { city: string }> {
+export async function loadEater(userId: string, db: Pick<typeof pool, "query"> = pool): Promise<User> {
   const { rows } = await db.query(
-    `select u.city, u.lat, u.lng, u.diet, u.allergens || coalesce(c.extra_allergens, '{}') as allergens
+    `select u.city, u.lat, u.lng, u.diet, u.allergens || coalesce(c.extra_allergens, '{}') as allergens,
+            u.default_budget as budget, coalesce(c.extra_allergens, '{}') as extra_allergens
      from users u left join carts c on c.user_id = u.id
      where u.id = $1`,
     [userId],
@@ -68,7 +76,7 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
 
     let restaurant = found.get(row.id);
     if (!restaurant) {
-      restaurant = { id: row.id, name: row.name, city: row.city, rating: row.rating, eta_minutes: eta, is_open: isOpen(row, now), dishes: [] };
+      restaurant = { id: row.id, name: row.name, cuisine: row.cuisine, city: row.city, rating: row.rating, eta_minutes: eta, is_open: isOpen(row, now), dishes: [] };
       found.set(row.id, restaurant);
     }
     // Delivery time of the quickest dish that matches.
@@ -77,16 +85,18 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
     restaurant.dishes.push({ id, name, price, veg_type, spice_level, rating, eta_minutes: eta });
   }
 
-  // Only the best few dishes of each restaurant, so the answer stays short.
+  // Only the best few dishes and restaurants, so the answer stays short.
   for (const restaurant of found.values()) {
     restaurant.dishes.sort((a, b) => b.rating - a.rating || a.price - b.price || a.id.localeCompare(b.id));
     restaurant.dishes.length = Math.min(restaurant.dishes.length, DISHES_PER_RESTAURANT);
   }
 
   // Open first, then best rated, then quickest.
-  return [...found.values()].sort(
+  const restaurants = [...found.values()].sort(
     (a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_minutes - b.eta_minutes,
   );
+  // The budget is sent with the results so the AI knows it before it chooses a dish.
+  return { budget: user.budget, extra_allergens: user.extra_allergens, restaurants: restaurants.slice(0, RESTAURANTS_PER_SEARCH) };
 }
 
 /** The menu split into what this user may order and what is hidden. Null if there is no such restaurant. */
@@ -110,5 +120,13 @@ export async function getMenu(userId: string, restaurantId: string, now = new Da
     if (reason) hidden.push({ id: dish.id, name: dish.name, excluded_reason: reason });
     else dishes.push({ ...dish, eta_minutes: prep_minutes + travel });
   }
-  return { restaurant_id: restaurantId, is_open: isOpen(restaurant, now), dishes, hidden_count: hidden.length, hidden };
+  return {
+    restaurant_id: restaurantId,
+    is_open: isOpen(restaurant, now),
+    budget: user.budget,
+    extra_allergens: user.extra_allergens,
+    dishes,
+    hidden_count: hidden.length,
+    hidden,
+  };
 }

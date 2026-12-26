@@ -42,11 +42,11 @@ after(async () => {
   await pool.end();
 });
 
-async function newToken(allergens: string[] = []): Promise<string> {
+async function newToken(allergens: string[] = [], budget?: number): Promise<string> {
   const res = await fetch(`${base}/api/eval/token`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ diet: "nonveg", allergens, city: "Bengaluru" }),
+    body: JSON.stringify({ diet: "nonveg", allergens, city: "Bengaluru", budget }),
   });
   const { token } = (await res.json()) as { token: string };
   tokens.push(token);
@@ -81,7 +81,7 @@ test("lists the tools, and marks only place_order and cancel_order as destructiv
   const client = await connect(await newToken());
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
-    "add_to_cart", "cancel_order", "clear_cart", "get_menu", "place_order", "preview_order",
+    "add_extra_allergy", "add_to_cart", "cancel_order", "clear_cart", "get_menu", "place_order", "preview_order",
     "remove_from_cart", "search_restaurants", "track_order", "update_cart_item", "view_cart",
   ]);
   assert.ok(tools.every((t) => t.inputSchema && t.outputSchema));
@@ -105,6 +105,9 @@ test("a missing or wrong token cannot connect", async () => {
 
 test("search, cart, preview, place, track and cancel", async () => {
   const client = await connect(await newToken());
+  const everything = (await call(client, "search_restaurants")).data.restaurants;
+  assert.equal(everything.length, 8);
+  assert.ok(everything.every((r: any) => r.cuisine));
   const found = await call(client, "search_restaurants", { max_price: 300, min_spice_level: 3, max_eta_minutes: 60, min_rating: 4 });
   const dishes = found.data.restaurants.flatMap((r: any) => r.dishes);
   assert.ok(dishes.length > 0);
@@ -175,6 +178,73 @@ test("allergens, high totals and unknown ids are refused with a code", async () 
   const args = { confirmation_id: bill.confirmation_id, second_confirmation: true };
   assert.equal((await call(careful, "place_order", args)).code, "SECOND_CONFIRMATION_REQUIRED");
   assert.equal((await call(careful, "place_order", args)).data.status, "PLACED");
+});
+
+test("the saved budget is visible everywhere, and going over it is flagged but not blocked", async () => {
+  const client = await connect(await newToken([], 50)); // cheaper than any dish
+  const found = await call(client, "search_restaurants");
+  assert.equal(found.data.budget, 50);
+  const chosen = found.data.restaurants.find((r: any) => r.is_open);
+  assert.equal((await call(client, "get_menu", { restaurant_id: chosen.id })).data.budget, 50);
+  assert.equal((await call(client, "view_cart")).data.cart.over_budget, false);
+
+  const added = (await call(client, "add_to_cart", { dish_id: chosen.dishes[0].id, quantity: 1 })).data.cart;
+  assert.deepEqual([added.budget, added.over_budget], [50, true]);
+  const bill = (await call(client, "preview_order")).data;
+  assert.deepEqual([bill.budget, bill.over_budget], [50, true]);
+  assert.match(bill.next_step, new RegExp(`₹${bill.total - 50} over`));
+  assert.equal((await call(client, "place_order", { confirmation_id: bill.confirmation_id })).data.status, "PLACED");
+
+  const none = await connect(await newToken());
+  const empty = (await call(none, "view_cart")).data.cart;
+  assert.deepEqual([empty.budget, empty.over_budget], [null, false]);
+});
+
+test("an extra allergy applies to search, menu, cart, preview and place, and only adds", async () => {
+  const client = await connect(await newToken(["peanut"]));
+  // A dairy dish from an open restaurant.
+  const { rows } = await pool.query(
+    `select d.id, d.restaurant_id from dishes d join restaurants r on r.id = d.restaurant_id
+     where r.city = 'Bengaluru' and r.is_open and 'dairy' = any(d.allergens) and not 'peanut' = any(d.allergens)
+     order by d.id limit 1`,
+  );
+  const { id: dish_id, restaurant_id } = rows[0];
+  await call(client, "add_to_cart", { dish_id, quantity: 1 });
+  const before = (await call(client, "preview_order")).data;
+
+  const cart = (await call(client, "add_extra_allergy", { allergens: ["dairy"] })).data.cart;
+  assert.deepEqual(cart.extra_allergens, ["dairy"]);
+  assert.equal(cart.items[0].blocked_reason, "ALLERGEN_CONFLICT");
+  // The bill made before the allergy was mentioned can no longer be used.
+  assert.equal((await call(client, "place_order", { confirmation_id: before.confirmation_id })).code, "CONFIRMATION_INVALID");
+  assert.equal((await call(client, "preview_order")).code, "ALLERGEN_CONFLICT");
+  assert.equal((await call(client, "add_to_cart", { dish_id, quantity: 1 })).code, "ALLERGEN_CONFLICT");
+
+  const menu = (await call(client, "get_menu", { restaurant_id })).data;
+  assert.ok(menu.dishes.every((d: any) => !d.allergens.includes("dairy") && !d.allergens.includes("peanut")));
+  const found = (await call(client, "search_restaurants")).data;
+  const shown = found.restaurants.flatMap((r: any) => r.dishes.map((d: any) => d.id));
+  const bad = await pool.query("select count(*)::int as n from dishes where id = any($1) and allergens && '{dairy,peanut}'", [shown]);
+  assert.equal(bad.rows[0].n, 0);
+
+  // Adding another keeps the first; an empty or unknown list changes nothing.
+  const more = (await call(client, "add_extra_allergy", { allergens: ["soy"] })).data.cart;
+  assert.deepEqual(more.extra_allergens, ["dairy", "soy"]);
+  for (const allergens of [[], ["fish"]]) {
+    assert.equal((await call(client, "add_extra_allergy", { allergens })).code, "INVALID_INPUT");
+  }
+
+  // Clearing the cart keeps it. Placing an order ends it, and the saved allergy stays.
+  assert.deepEqual((await call(client, "clear_cart")).data.cart.extra_allergens, ["dairy", "soy"]);
+  const safe = (await call(client, "search_restaurants")).data.restaurants.find((r: any) => r.is_open).dishes[0];
+  await call(client, "add_to_cart", { dish_id: safe.id, quantity: 1 });
+  const bill = (await call(client, "preview_order")).data;
+  await call(client, "place_order", { confirmation_id: bill.confirmation_id });
+  assert.deepEqual((await call(client, "view_cart")).data.cart.extra_allergens, []);
+  const peanut = await pool.query(
+    "select d.id from dishes d join restaurants r on r.id = d.restaurant_id where r.city = 'Bengaluru' and 'peanut' = any(d.allergens) order by d.id limit 1",
+  );
+  assert.equal((await call(client, "add_to_cart", { dish_id: peanut.rows[0].id, quantity: 1 })).code, "ALLERGEN_CONFLICT");
 });
 
 test("works with the newest protocol version too", async () => {

@@ -21,7 +21,7 @@
 - Routes: `GET` and `DELETE /api/cart`, `POST /api/cart/items`, `PUT` and `DELETE /api/cart/items/:dish_id`.
 - Refuses allergens, diet, another city, closed restaurants and a second restaurant. At most 100 of one dish.
 - `items[].blocked_reason` is set if a profile change made a dish in the cart unsafe. Preview must refuse such a cart.
-- Nothing sets `carts.extra_allergens` yet; the cart already obeys it.
+- `addExtraAllergens` (`POST /api/cart/allergens`) sets the one-order extra allergy. It only adds.
 
 ## Orders
 - `src/commerce/orders.ts`: `previewOrder`, `placeOrder`, `getOrder`, `cancelOrder`. The MCP tools can call these; they throw `CartError` with a code.
