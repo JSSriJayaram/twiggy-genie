@@ -1,0 +1,30 @@
+# Render reads this file and creates the web service from it.
+# The only value you type in is DATABASE_URL. Secrets never go in this file.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: node
+    region: singapore # the database is in Singapore too
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false # Render asks you for it
+      - key: TOKEN_SECRET
+        generateValue: true # Render makes a random one
+      - key: ENABLE_EVAL_ROUTES
+        value: "true"
+      - key: CHECK_OPENING_HOURS
+        value: "true"
+      - key: HIGH_VALUE_THRESHOLD
+        value: "2000"
+      - key: CONFIRMATION_TTL_MINUTES
+        value: "10"
+      - key: SIM_SECONDS_PER_MINUTE
+        value: "60"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
