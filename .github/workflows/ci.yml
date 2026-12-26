@@ -1,0 +1,35 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
+      DATASET_DIR: ${{ github.workspace }}/ci-dataset
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # A made-up dataset: the real one is not in git.
+      - run: npx tsx tests/ci-data.ts "$DATASET_DIR"
+      - run: npm run seed
+      # seed.test.ts counts rows of the real dataset, so it runs only on a developer's machine.
+      - run: node --import tsx --test --test-concurrency=1 --test-force-exit $(ls tests/*.test.ts | grep -v seed.test)
