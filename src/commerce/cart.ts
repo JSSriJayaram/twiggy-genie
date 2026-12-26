@@ -17,7 +17,7 @@ const ERRORS = {
   NOT_FOUND: [404, "No such dish"],
   CONFIRMATION_INVALID: [409, "This confirmation cannot be used. Preview the order again"],
   CONFIRMATION_EXPIRED: [409, "This confirmation has expired. Preview the order again"],
-  SECOND_CONFIRMATION_REQUIRED: [409, "This is a high total. Ask the user again, then send second_confirmation: true"],
+  SECOND_CONFIRMATION_REQUIRED: [409, "This total is high or over the budget. Ask the user again, then send second_confirmation: true"],
   INVALID_STATUS_TRANSITION: [409, "The order cannot change to that status"],
   ALLERGEN_CONFLICT: [409, "This dish contains one of your allergens"],
   DIET_CONFLICT: [409, "This dish does not fit your diet"],

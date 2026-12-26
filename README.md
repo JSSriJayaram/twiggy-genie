@@ -37,12 +37,12 @@ Then ask for something like "spicy veg food under 300".
 
 ## Budget and one-order allergies
 
-- Search, menu, cart and preview results include `budget`. Cart and preview also include `over_budget`. Going over is a warning, not a block: the saved budget is a preference, and the user may choose to spend more.
+- Search, menu, cart and preview results include `budget`. Cart and preview also include `over_budget`. An order over budget is allowed, but needs a second yes: the first `place_order` is refused, as for orders above ₹2,000.
 - "No dairy in this order" is the `add_extra_allergy` tool (REST: `POST /api/cart/allergens`). It only adds to the saved allergies. It lasts until an order is placed; clearing the cart does not remove it, so it cannot be dropped by accident.
 
 ## A limit to know about: human approval
 
-For an outside AI app we **cannot prove that a human approved an order**. A confirmation ID only proves that the order was previewed, has not changed, and (above ₹2,000) was refused once first. We reduce the risk by marking `place_order` and `cancel_order` as destructive and by telling the AI to ask the user first, but the AI app decides whether it really asks.
+For an outside AI app we **cannot prove that a human approved an order**. A confirmation ID only proves that the order was previewed, has not changed, and (above ₹2,000 or over budget) was refused once first. We reduce the risk by marking `place_order` and `cancel_order` as destructive and by telling the AI to ask the user first, but the AI app decides whether it really asks.
 
 ## Run it yourself
 

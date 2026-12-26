@@ -75,5 +75,5 @@ Many AI apps read a config like this (the key names differ a little between apps
 - **Token in a header only.** There is no OAuth sign-in, so an app that only supports OAuth cannot connect.
 - The server cannot send messages to the client on its own (`GET /mcp` is not used).
 - `/mcp` has no rate limit.
-- The saved budget is shown to the AI (`budget`, `over_budget`) but only warns; the server does not block.
+- The saved budget is shown to the AI (`budget`, `over_budget`) and an over-budget order needs a second yes; the server does not block it outright.
 - An extra allergy cannot be removed before an order is placed. This is on purpose, so it cannot be dropped by accident.

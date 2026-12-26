@@ -26,7 +26,7 @@
 ## Orders
 - `src/commerce/orders.ts`: `previewOrder`, `placeOrder`, `getOrder`, `cancelOrder`. The MCP tools can call these; they throw `CartError` with a code.
 - Routes: `POST /api/orders/preview`, `POST /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:id/cancel`.
-- Above the threshold, the first try is always refused and saved in `confirmations.second_approval`. A later try needs `second_confirmation: true`. This still does not prove a human approved.
+- Above the threshold or over the user's budget, the first try is always refused and saved in `confirmations.second_approval`. A later try needs `second_confirmation: true`. This still does not prove a human approved.
 - Status is brought up to date when an order is read or cancelled. `SIM_SECONDS_PER_MINUTE` speeds it up for demos.
 - Tests: `tests/orders.test.ts`.
 

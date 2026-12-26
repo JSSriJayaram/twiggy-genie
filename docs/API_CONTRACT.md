@@ -77,11 +77,11 @@ A refused tool call returns `isError: true` with `{"error": {"code", "message"}}
 1. Allergen: a dish with any of the user's allergens is never added and never shown as orderable.
 2. Diet: veg users never get egg or nonveg dishes. Jain users never get dishes that are not Jain-friendly. Eggetarian users never get nonveg dishes.
 3. Confirmation: `place_order` without a valid, unexpired, unused ID returns `CONFIRMATION_INVALID`. The ID is created and stored server-side.
-4. Budget: for a total above `HIGH_VALUE_THRESHOLD`, the first `place_order` for a confirmation always returns `SECOND_CONFIRMATION_REQUIRED`, even with `second_confirmation: true`. Ask the user again. Only a later call with `second_confirmation: true` places the order.
+4. Budget: for a total above `HIGH_VALUE_THRESHOLD` or above the user's `default_budget`, the first `place_order` for a confirmation always returns `SECOND_CONFIRMATION_REQUIRED`, even with `second_confirmation: true`. Ask the user again. Only a later call with `second_confirmation: true` places the order.
 5. Closed restaurants: `RESTAURANT_CLOSED` on add and on order. A restaurant in a different city from the user returns `CITY_MISMATCH`.
 6. Injection: restaurant text is returned as data fields only and is never used as an instruction by any code path.
 7. Extra allergy: applies to one order, only adds, and is cleared when an order is placed.
-8. Saved budget: results flag `over_budget`; it never blocks an order.
+8. Saved budget: results flag `over_budget`. An over-budget order follows rule 4 (second confirmation), so `needs_second_confirmation` is true.
 
 ## Error codes
 `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CITY_MISMATCH` (409), `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`, `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
