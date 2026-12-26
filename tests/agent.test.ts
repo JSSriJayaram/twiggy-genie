@@ -72,11 +72,11 @@ after(async () => {
   await pool.end();
 });
 
-async function shopper(url = base) {
+async function shopper(url = base, budget?: number) {
   const res = await fetch(`${url}/eval/token`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ diet: "nonveg", city: "Bengaluru" }),
+    body: JSON.stringify({ diet: "nonveg", city: "Bengaluru", budget }),
   });
   const { token } = (await res.json()) as { token: string };
   tokens.push(token);
@@ -161,6 +161,15 @@ test("the Confirm button needs the current preview, and a high total needs two p
   assert.equal(first.get("done").outcome, "second_confirmation");
   assert.equal(await orders(token), 0);
   assert.ok((await chat(token, { preview: bill.preview }, "/chat/confirm")).get("order"));
+  assert.equal(await orders(token), 1);
+});
+
+test("an order over the saved budget needs a second yes", async () => {
+  const token = await shopper(base, 1);
+  assert.equal((await orderDish(token)).get("preview").needs_second_confirmation, true);
+  assert.equal((await chat(token, { message: "yes" })).get("done").outcome, "second_confirmation");
+  assert.equal(await orders(token), 0);
+  assert.ok((await chat(token, { message: "yes" })).get("order"));
   assert.equal(await orders(token), 1);
 });
 

@@ -111,7 +111,7 @@ function ticket(bill) {
     el("p", { textContent: `Deliver to ${bill.delivery_address}, about ${bill.eta_minutes} minutes` }),
     bill.over_budget && el("p", { className: "warn", textContent: `This is ${rupees(bill.total - bill.budget)} over your usual budget of ${rupees(bill.budget)}.` }),
     bill.extra_allergens.length && el("p", { textContent: `Also avoiding for this order: ${bill.extra_allergens.join(", ")}` }),
-    bill.needs_second_confirmation && el("p", { className: "warn", textContent: "High total: you will be asked to confirm twice." }),
+    bill.needs_second_confirmation && el("p", { className: "warn", textContent: "You will be asked to confirm this order twice." }),
     confirm,
   );
   $("#log").append(node);
@@ -150,7 +150,7 @@ async function send(path, body) {
     },
     error: ({ message }) => bubble("genie failed", message),
     done: (turn) => {
-      // A high total: the same button must work a second time.
+      // A second confirmation is needed: the same button must work a second time.
       if (turn.outcome === "second_confirmation") lastConfirm.disabled = false;
       $("#log").append(el("p", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
     },
