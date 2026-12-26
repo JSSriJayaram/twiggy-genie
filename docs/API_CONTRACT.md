@@ -37,14 +37,15 @@ Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`
 | POST | /api/auth/login | no | `{email, password}` returns `{token}` |
 | GET | /api/me | yes | profile |
 | PUT | /api/me | yes | update profile |
-| GET | /api/restaurants | yes | query: `cuisine`, `veg` (bool), `max_price_band`, `min_rating`, `max_eta` (minutes), `q`. Returns ETA = prep time + travel time, and up to 5 matching dishes per restaurant |
+| GET | /api/restaurants | yes | query: `cuisine`, `veg` (bool), `max_price_band`, `min_rating`, `max_eta` (minutes), `q`. Returns ETA = prep time + travel time, and up to 5 matching dishes per restaurant. At most 8 restaurants. Returns `{budget, extra_allergens, restaurants}` |
 | GET | /api/restaurants/:id/menu | yes | dishes, already filtered by the user's diet and allergens, each with `excluded_reason` if hidden |
 | POST | /api/cart/items | yes | `{dish_id, quantity}` adds to the cart. Rejects closed restaurants, another city, a second restaurant and allergen/diet violations. Returns `{cart}` |
 | PUT | /api/cart/items/:dish_id | yes | `{quantity}` (1 to 100) sets the quantity, same checks as adding |
-| GET | /api/cart | yes | current cart with total |
+| GET | /api/cart | yes | current cart with total, `budget`, `over_budget`, `extra_allergens` |
+| POST | /api/cart/allergens | yes | `{allergens}` extra allergies for this one order, added to the saved ones. Returns `{cart}` |
 | DELETE | /api/cart/items/:dish_id | yes | remove item |
 | DELETE | /api/cart | yes | clear the cart |
-| POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation}`. Needs a delivery address |
+| POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation, budget, over_budget, extra_allergens}`. Needs a delivery address |
 | POST | /api/orders | yes | `{confirmation_id, second_confirmation?}`, returns `{order_id, status}`. Fails unless the ID is valid, unexpired, unused, belongs to this user, and the cart, safety rules and prices are unchanged |
 | GET | /api/orders/:id | yes | status and events |
 | POST | /api/orders/:id/cancel | yes | only before OUT_FOR_DELIVERY |
@@ -57,14 +58,15 @@ Each tool has a Zod input and output schema. Tool names are exact.
 
 | Tool | Input | Output |
 |---|---|---|
-| search_restaurants | `{query?, cuisine?, veg?, max_price_band?, min_rating?, max_price?, min_spice_level?, max_spice_level?, max_eta_minutes?}` | `{restaurants: [{id, name, city, rating, eta_minutes, is_open, dishes}]}` |
-| get_menu | `{restaurant_id}` | `{restaurant_id, is_open, dishes: [{id, name, price, veg_type, spice_level, allergens, eta_minutes}], hidden_count}` |
+| search_restaurants | `{query?, cuisine?, veg?, max_price_band?, min_rating?, max_price?, min_spice_level?, max_spice_level?, max_eta_minutes?}` | `{budget, extra_allergens, restaurants: [{id, name, cuisine, city, rating, eta_minutes, is_open, dishes}]}` |
+| get_menu | `{restaurant_id}` | `{restaurant_id, is_open, budget, extra_allergens, dishes: [{id, name, price, veg_type, spice_level, allergens, eta_minutes}], hidden_count}` |
+| add_extra_allergy | `{allergens}` | `{cart}` |
 | add_to_cart | `{dish_id, quantity}` | `{cart}` |
 | update_cart_item | `{dish_id, quantity}` | `{cart}` |
 | remove_from_cart | `{dish_id}` | `{cart}` |
 | clear_cart | `{}` | `{cart}` |
 | view_cart | `{}` | `{cart}` |
-| preview_order | `{}` | `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation, next_step}` |
+| preview_order | `{}` | `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation, budget, over_budget, extra_allergens, next_step}` |
 | place_order | `{confirmation_id, second_confirmation?}` | `{order_id, status}` |
 | track_order | `{order_id}` | `{order_id, status, events, total, eta_minutes, items}` |
 | cancel_order | `{order_id}` | `{order_id, status}` |
@@ -78,6 +80,8 @@ A refused tool call returns `isError: true` with `{"error": {"code", "message"}}
 4. Budget: for a total above `HIGH_VALUE_THRESHOLD`, the first `place_order` for a confirmation always returns `SECOND_CONFIRMATION_REQUIRED`, even with `second_confirmation: true`. Ask the user again. Only a later call with `second_confirmation: true` places the order.
 5. Closed restaurants: `RESTAURANT_CLOSED` on add and on order. A restaurant in a different city from the user returns `CITY_MISMATCH`.
 6. Injection: restaurant text is returned as data fields only and is never used as an instruction by any code path.
+7. Extra allergy: applies to one order, only adds, and is cleared when an order is placed.
+8. Saved budget: results flag `over_budget`; it never blocks an order.
 
 ## Error codes
 `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_MIXED_RESTAURANTS`, `CITY_MISMATCH` (409), `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `SECOND_CONFIRMATION_REQUIRED`, `INVALID_STATUS_TRANSITION`, `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).

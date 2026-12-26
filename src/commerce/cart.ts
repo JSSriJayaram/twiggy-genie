@@ -2,14 +2,16 @@
 // Every change runs in one transaction with the cart row locked, and raises the cart version.
 import type pg from "pg";
 import { z } from "zod";
+import { ALLERGENS } from "../auth/schemas.js";
 import { pool, transaction } from "../db/pool.js";
 import { loadEater } from "./catalog.js";
-import { blockedReason, dishProblem } from "./rules.js";
+import { blockedReason, dishProblem, isOverBudget } from "./rules.js";
 
 export const MAX_QUANTITY = 100; // per dish
 export const quantitySchema = z.number().int().min(1).max(MAX_QUANTITY);
 export const addItemSchema = z.strictObject({ dish_id: z.string().max(10), quantity: quantitySchema });
 export const setQuantitySchema = z.strictObject({ quantity: quantitySchema });
+export const extraAllergySchema = z.strictObject({ allergens: z.array(z.enum(ALLERGENS)).min(1).max(ALLERGENS.length) });
 
 const ERRORS = {
   NOT_FOUND: [404, "No such dish"],
@@ -58,12 +60,16 @@ export async function viewCart(userId: string) {
       line_total: (row.price * row.quantity) as number,
       blocked_reason: blockedReason(row, eater),
     }));
+  const total = items.reduce((sum, item) => sum + item.line_total, 0);
   return {
     restaurant_id: (rows[0]?.restaurant_id ?? null) as string | null,
     restaurant_name: (rows[0]?.restaurant_name ?? null) as string | null,
     version: (rows[0]?.version ?? 0) as number,
     items,
-    total: items.reduce((sum, item) => sum + item.line_total, 0),
+    total,
+    budget: eater.budget,
+    over_budget: isOverBudget(total, eater.budget),
+    extra_allergens: eater.extra_allergens,
   };
 }
 
@@ -139,6 +145,20 @@ export function setQuantity(userId: string, dishId: string, quantity: number, no
     ]);
     if (!result.rowCount) throw new CartError("NOT_FOUND");
     return true;
+  });
+}
+
+// Extra allergies for this one order. It only adds: there is no way to take one away here, and the
+// saved allergies are stored elsewhere. Placing an order empties the list.
+// Dishes already in the cart that now clash get a blocked_reason, and preview and place refuse them.
+export function addExtraAllergens(userId: string, allergens: string[]) {
+  return changeCart(userId, async (db, cart) => {
+    const result = await db.query(
+      `update carts set extra_allergens = array(select distinct unnest(extra_allergens || $2::text[]) order by 1)
+       where id = $1 and not extra_allergens @> $2::text[]`,
+      [cart.id, allergens],
+    );
+    return result.rowCount! > 0; // nothing new: keep the version, so a preview stays valid
   });
 }
 

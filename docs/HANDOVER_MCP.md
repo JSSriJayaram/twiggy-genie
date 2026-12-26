@@ -11,6 +11,7 @@ One endpoint, `/mcp`, inside the same Express app as the REST API. It speaks "St
 | `search_restaurants` | Restaurants and matching dishes in the user's city | no |
 | `get_menu` | One restaurant's dishes the user can eat | no |
 | `view_cart` | Cart and total | no |
+| `add_extra_allergy` | Extra allergies for this one order, add-only | yes |
 | `add_to_cart`, `update_cart_item`, `remove_from_cart`, `clear_cart` | Edit the cart | yes |
 | `preview_order` | The bill and a `confirmation_id` | saves the bill, orders nothing |
 | `place_order` | Places the previewed order | yes, marked destructive |
@@ -74,5 +75,5 @@ Many AI apps read a config like this (the key names differ a little between apps
 - **Token in a header only.** There is no OAuth sign-in, so an app that only supports OAuth cannot connect.
 - The server cannot send messages to the client on its own (`GET /mcp` is not used).
 - `/mcp` has no rate limit.
-- A one-order extra allergy cannot be set through any tool yet.
-- The user's `default_budget` is not shown to the AI and is not enforced.
+- The saved budget is shown to the AI (`budget`, `over_budget`) but only warns; the server does not block.
+- An extra allergy cannot be removed before an order is placed. This is on purpose, so it cannot be dropped by accident.

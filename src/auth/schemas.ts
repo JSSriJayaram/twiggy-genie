@@ -53,9 +53,17 @@ export const updateProfileBody = z
   .partial()
   .refine((body) => Object.keys(body).length > 0, "Send at least one field");
 
+// Automated tests may write "bengaluru" or "Peanuts", so this route alone accepts any letter case and a plural.
+const anyCase = <T extends z.ZodType>(names: readonly string[], schema: T) =>
+  z.preprocess((value) => {
+    if (typeof value !== "string") return value;
+    const text = value.trim().toLowerCase().replaceAll(" ", "_");
+    return names.find((n) => [n.toLowerCase(), `${n.toLowerCase()}s`].includes(text)) ?? value;
+  }, schema);
+
 export const evalTokenBody = z.object({
-  diet,
-  allergens: allergens.default([]),
-  city,
+  diet: anyCase(DIETS, diet),
+  allergens: z.array(anyCase(ALLERGENS, z.enum(ALLERGENS))).max(ALLERGENS.length).default([]),
+  city: anyCase(Object.keys(CITY_CENTRES), city),
   budget: budget.default(null),
 });

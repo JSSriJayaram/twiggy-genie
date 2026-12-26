@@ -5,7 +5,7 @@ import { z } from "zod";
 import { pool, transaction } from "../db/pool.js";
 import { CartError, lockCart } from "./cart.js";
 import { loadEater } from "./catalog.js";
-import { dishProblem, travelMinutes } from "./rules.js";
+import { dishProblem, isOverBudget, travelMinutes } from "./rules.js";
 
 export const placeOrderSchema = z.strictObject({
   confirmation_id: z.string().max(64),
@@ -36,6 +36,8 @@ async function checkedCart(db: pg.PoolClient, userId: string, cartId: string, no
   const items: Line[] = rows.map((r) => ({ dish_id: r.dish_id, name: r.name, quantity: r.quantity, unit_price: r.price }));
   return {
     restaurantId: rows[0].restaurant_id as string,
+    budget: eater.budget,
+    extraAllergens: eater.extra_allergens,
     items,
     total: items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0),
     // The slowest dish decides when the food leaves the kitchen.
@@ -46,7 +48,7 @@ async function checkedCart(db: pg.PoolClient, userId: string, cartId: string, no
 export function previewOrder(userId: string, now = new Date()) {
   return transaction(async (db) => {
     const cart = await lockCart(db, userId);
-    const { restaurantId, items, total, etaMinutes } = await checkedCart(db, userId, cart.id, now);
+    const { restaurantId, items, total, etaMinutes, budget, extraAllergens } = await checkedCart(db, userId, cart.id, now);
     const address = (await db.query("select address_text from users where id = $1", [userId])).rows[0].address_text;
     if (!address) throw new CartError("VALIDATION_FAILED", "Add a delivery address to your profile first");
 
@@ -64,6 +66,9 @@ export function previewOrder(userId: string, now = new Date()) {
       items,
       delivery_address: address as string,
       needs_second_confirmation: total > highValue(),
+      budget,
+      over_budget: isOverBudget(total, budget),
+      extra_allergens: extraAllergens,
     };
   });
 }
