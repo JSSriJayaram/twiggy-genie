@@ -16,7 +16,7 @@ export function blockedReason(dish: DishLabels, eater: Eater): "ALLERGEN_CONFLIC
   return allowed ? null : "DIET_CONFLICT"; // an unknown diet allows nothing
 }
 
-/** A warning only: the saved budget is the user's preference, so they may choose to go over it. */
+/** The user may go over their saved budget, but only after approving the order twice. */
 export function isOverBudget(total: number, budget: number | null): boolean {
   return budget !== null && total > budget;
 }

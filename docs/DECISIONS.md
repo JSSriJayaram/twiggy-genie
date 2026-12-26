@@ -16,6 +16,10 @@ A restaurant is closed if `is_open` is false, or the India time is outside its o
 
 The first `place_order` for a confirmation is always refused, even with `second_confirmation: true`. The refusal is saved. Only a later call with `second_confirmation: true` places the order.
 
+## Accepted: orders over the saved budget (26 Dec)
+
+They need a second yes, the same way as orders above ₹2,000. They are not blocked.
+
 ## Proposed (to confirm during design)
 
 Build:

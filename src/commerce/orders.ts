@@ -14,6 +14,8 @@ export const placeOrderSchema = z.strictObject({
 
 const ttlMinutes = () => Number(process.env.CONFIRMATION_TTL_MINUTES) || 10;
 const highValue = () => Number(process.env.HIGH_VALUE_THRESHOLD) || 2000;
+// Which bills must be approved twice: a high total, or one over the user's saved budget.
+const needsSecondYes = (total: number, budget: number | null) => total > highValue() || isOverBudget(total, budget);
 const isUuid = (id: string) => z.uuid().safeParse(id).success;
 
 type Line = { dish_id: string; name: string; quantity: number; unit_price: number };
@@ -65,7 +67,7 @@ export function previewOrder(userId: string, now = new Date()) {
       eta_minutes: etaMinutes,
       items,
       delivery_address: address as string,
-      needs_second_confirmation: total > highValue(),
+      needs_second_confirmation: needsSecondYes(total, budget),
       budget,
       over_budget: isOverBudget(total, budget),
       extra_allergens: extraAllergens,
@@ -86,20 +88,20 @@ export async function placeOrder(userId: string, confirmationId: string, secondC
       throw new CartError("CONFIRMATION_INVALID", "Your cart changed. Preview the order again");
     }
 
-    const { restaurantId, items, total } = await checkedCart(db, userId, cart.id, now);
+    const { restaurantId, items, total, budget } = await checkedCart(db, userId, cart.id, now);
     const approved: Line[] = confirmation.cart_snapshot.items;
     const samePrices = items.every((i) => approved.some((a) => a.dish_id === i.dish_id && a.unit_price === i.unit_price));
     if (!samePrices || total !== confirmation.total) {
       throw new CartError("CONFIRMATION_INVALID", "A price changed. Preview the order again");
     }
-    const high = total > highValue();
-    // A high total: the first try is always refused, so the user has to be asked again.
+    const twice = needsSecondYes(total, budget);
+    // A high or over-budget total: the first try is always refused, so the user has to be asked again.
     // Return instead of throwing, because an error would roll back the saved refusal.
-    if (high && !confirmation.second_approval) {
+    if (twice && !confirmation.second_approval) {
       await db.query("update confirmations set second_approval = true where id = $1", [confirmationId]);
       return null;
     }
-    if (high && !secondConfirmation) throw new CartError("SECOND_CONFIRMATION_REQUIRED");
+    if (twice && !secondConfirmation) throw new CartError("SECOND_CONFIRMATION_REQUIRED");
 
     await db.query("update confirmations set used_at = $2 where id = $1", [confirmationId, now]);
     const orderId: string = (

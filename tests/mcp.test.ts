@@ -180,7 +180,7 @@ test("allergens, high totals and unknown ids are refused with a code", async () 
   assert.equal((await call(careful, "place_order", args)).data.status, "PLACED");
 });
 
-test("the saved budget is visible everywhere, and going over it is flagged but not blocked", async () => {
+test("the saved budget is visible everywhere, and going over it needs a second yes", async () => {
   const client = await connect(await newToken([], 50)); // cheaper than any dish
   const found = await call(client, "search_restaurants");
   assert.equal(found.data.budget, 50);
@@ -193,7 +193,10 @@ test("the saved budget is visible everywhere, and going over it is flagged but n
   const bill = (await call(client, "preview_order")).data;
   assert.deepEqual([bill.budget, bill.over_budget], [50, true]);
   assert.match(bill.next_step, new RegExp(`₹${bill.total - 50} over`));
-  assert.equal((await call(client, "place_order", { confirmation_id: bill.confirmation_id })).data.status, "PLACED");
+  assert.equal(bill.needs_second_confirmation, true);
+  const args = { confirmation_id: bill.confirmation_id, second_confirmation: true };
+  assert.equal((await call(client, "place_order", args)).code, "SECOND_CONFIRMATION_REQUIRED"); // even with the flag
+  assert.equal((await call(client, "place_order", args)).data.status, "PLACED");
 
   const none = await connect(await newToken());
   const empty = (await call(none, "view_cart")).data.cart;
