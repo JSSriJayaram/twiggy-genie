@@ -46,7 +46,11 @@ export const TOOLS: Record<string, Tool> = {
       // Closed places cannot be ordered from, so the model does not see them. Open ones come first in the search.
       const open = restaurants.filter((r) => r.is_open).slice(0, 4);
       return {
-        ...(!open.length && { note: "Nothing open matches. Try fewer filters, or tell the user these places are closed now." }),
+        ...(!open.length && {
+          note: restaurants.length
+            ? "Matching places exist but are CLOSED at this hour. Tell the user they are closed now; do not say the food does not exist."
+            : "Nothing matches. Try fewer filters.",
+        }),
         restaurants: open.map((r) => ({
           id: r.id,
           name: r.name,

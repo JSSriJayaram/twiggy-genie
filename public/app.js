@@ -43,6 +43,7 @@ const attempt = async (work) => {
 
 // ---- Screens ----
 function show(view) {
+  window.scrollTo(0, 0);
   for (const id of ["auth", "chat", "dawat", "orders", "profile"]) $(`#${id}`).hidden = id !== view;
   $("nav").hidden = view === "auth";
   for (const button of document.querySelectorAll("nav [data-view]")) button.ariaCurrent = button.dataset.view === view ? "page" : null;
@@ -139,9 +140,16 @@ function foodCards({ dishes }) {
       "article",
       { className: `food ${dish.veg}` },
       el("img", {
-        src: `food/${drawingOf(dish.name)}.svg`,
+        className: "photo",
+        src: `food/photos/${dish.name.replace(/ \(.*\)$/, "").toLowerCase().replaceAll(" ", "-")}.jpg`,
         alt: "",
         onclick: (event) => flip(event.target.closest(".food")),
+        // No photo for this dish: show the drawing.
+        onerror: (event) => {
+          event.target.onerror = null;
+          event.target.className = "";
+          event.target.src = `food/${drawingOf(dish.name)}.svg`;
+        },
       }),
       el("h3", {}, el("span", { className: `mark ${dish.veg}`, title: VEG[dish.veg], role: "img", ariaLabel: VEG[dish.veg] }), dish.name),
       dish.at && el("p", { textContent: dish.at }),
@@ -261,6 +269,7 @@ function askAgain() {
   const number = lastPreview;
   // A tap near the end jumps the slider there, so a slide only counts if it began near the start.
   let start = null;
+  input.onpointerdown = (event) => (start = (event.offsetX / input.clientWidth) * 100);
   input.oninput = () => {
     start ??= Number(input.value);
     tummy.style.scale = 1 + input.value / 250;

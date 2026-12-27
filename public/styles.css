@@ -256,3 +256,13 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 .track input::-moz-range-thumb { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--paper) url("food/plate.svg") center / cover; }
 .track img { width: 56px; transition: scale 0.1s; }
 .theme { font-size: 1.1rem; }
+
+/* Real food photos, and a kitchen fire behind the page (dimmed so text stays readable). */
+.food img.photo { aspect-ratio: 4 / 3; object-fit: cover; animation: none; }
+html { background: linear-gradient(#000b, #000c), url("food/photos/kitchen-fire.jpg") center / cover fixed, var(--ground); }
+html::after { content: ""; position: fixed; inset: auto 0 0 0; height: 35vh; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, #ff6a0066, transparent 70%); animation: flicker 1.3s ease-in-out infinite alternate; }
+@keyframes flicker { 0% { opacity: 0.55; transform: scaleY(0.92); } 60% { opacity: 1; } 100% { opacity: 0.75; transform: scaleY(1.08); transform-origin: bottom; } }
+.credits { text-align: center; font-size: 0.75rem; opacity: 0.7; }
+.credits a { color: inherit; }
+#log > * { scroll-margin-bottom: 140px; }
