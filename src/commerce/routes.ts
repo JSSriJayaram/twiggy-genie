@@ -113,7 +113,7 @@ export function commerceRoutes() {
     }
   });
 
-  // Dawat: the family tree and who the next order is for.
+  // Tummy Tribe: the family tree and who the next order is for.
   const bad = (res: Response, message: string) => void sendError(res, 400, "VALIDATION_FAILED", message);
   const afterChange = async (userId: string) => {
     const eater = await loadEater(userId);

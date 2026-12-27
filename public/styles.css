@@ -227,7 +227,7 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 @keyframes jiggle { 50% { transform: scale(1.06, 0.94) rotate(-3deg); } }
 @keyframes out { 0% { opacity: 0; transform: translateY(40px) scale(0.05, 0.3) rotate(-30deg); } 30% { opacity: 1; } 100% { opacity: 1; transform: translateY(-130px) scale(1.25) rotate(0); } }
 
-/* Dawat: the family tree */
+/* Tummy Tribe: the family tree */
 #dawat { max-width: 720px; margin: 24px auto; padding: 0 16px; animation: reveal 0.7s ease-out; }
 #tree { display: grid; justify-items: center; gap: 0; margin: 20px 0; }
 .branch { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; position: relative; padding-top: 22px; }

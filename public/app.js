@@ -445,7 +445,7 @@ function budgetRow(budget) {
   return form;
 }
 
-// ---- Dawat: the family tree and who is eating ----
+// ---- Tummy Tribe: the family tree and who is eating ----
 const FACES = { me: "🙂", parent: "🧓", partner: "💞", sibling: "🧑", child: "🧒", friend: "🤝" };
 
 // Adds or removes one person from the group order, then redraws.
@@ -502,17 +502,17 @@ $("#start-dawat").onclick = () => show("chat");
 function eatersRow(family) {
   const open = el("button", { className: "nudge", onclick: () => show("dawat") });
   if (!family.eaters) {
-    open.textContent = "👨‍👩‍👧 Feeding more than you? Start a Dawat: 3 or more get 5% off";
+    open.textContent = "👨‍👩‍👧 Feeding more than you? Start your Tummy Tribe: 3 or more get 5% off";
     return open;
   }
   const names = family.eaters.map((id) => (id === "me" ? "you" : family.members.find((m) => m.id === id).name));
   open.textContent = "Change people";
-  const end = el("button", { className: "quiet", textContent: "End Dawat, order just for me", onclick: () => attempt(endDawat) });
-  return el("div", { className: "eaters" }, el("p", { textContent: `Dawat order for ${names.join(", ")}` }), open, end);
+  const end = el("button", { className: "quiet", textContent: "Leave the tribe, order just for me", onclick: () => attempt(endTribe) });
+  return el("div", { className: "eaters" }, el("p", { textContent: `Tribe order for ${names.join(", ")}` }), open, end);
 }
 
 // Back to ordering alone. A bill made for the group can no longer be confirmed.
-async function endDawat() {
+async function endTribe() {
   const family = await api("GET", "/family");
   pending = ["me"];
   if (!family.eaters) return;
@@ -554,7 +554,7 @@ async function loadOrders() {
 for (const button of document.querySelectorAll("nav [data-view]")) {
   button.onclick = () => {
     show(button.dataset.view);
-    if (button.dataset.view === "chat") attempt(endDawat);
+    if (button.dataset.view === "chat") attempt(endTribe);
   };
 }
 $("#logout").onclick = signOut;

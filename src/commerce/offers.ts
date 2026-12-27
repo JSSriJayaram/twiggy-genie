@@ -57,10 +57,10 @@ export function forfeitPremium(userId: string) {
 /** What the cart shows: the coupon, its value on this total, and the tries left. */
 export function couponOn(userId: string, total: number, people = 1) {
   const { won, tries } = gameOf(userId);
-  const group = people >= 3 ? Math.min(200, Math.floor(total / 20)) : 0; // the Dawat discount: 5%
+  const group = people >= 3 ? Math.min(200, Math.floor(total / 20)) : 0; // the Tummy Tribe discount: 5%
   const off = (won && total > 0 ? won.off(total) : 0) + group;
   return {
-    coupon: [won?.label, group ? "Dawat 5% off" : null].filter(Boolean).join(" + ") || null,
+    coupon: [won?.label, group ? "Tribe 5% off" : null].filter(Boolean).join(" + ") || null,
     discount: Math.min(off, total),
     tries_left: won ? 0 : MAX_TRIES - tries,
   };
