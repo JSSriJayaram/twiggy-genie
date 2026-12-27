@@ -59,6 +59,7 @@ function signIn(newToken) {
 function signOut() {
   token = null;
   sessionStorage.removeItem("token");
+  sessionStorage.removeItem("genie");
   for (const form of document.querySelectorAll("#auth form")) form.reset();
   welcome();
   show("auth");
@@ -175,8 +176,39 @@ function carousel() {
   return el("div", { className: "carousel" }, el("div", { className: "drum" }, ...faces));
 }
 
+// Genie lives in the tummy: the chat opens only after a rub. Once per sign-in.
+const awake = () => Boolean(sessionStorage.getItem("genie"));
+function sleeping() {
+  const lamp = el(
+    "button",
+    { className: "call", ariaLabel: "Rub the tummy to call Genie" },
+    el("span", { className: "out", textContent: "🧞", ariaHidden: "true" }),
+    el("img", { src: "food/stomach.svg", alt: "" }),
+    el("span", { className: "hand", textContent: "✋", ariaHidden: "true" }),
+  );
+  const hint = el("h2", { textContent: "Rub my tummy to call Genie" });
+  lamp.onclick = () => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lamp.disabled = true;
+    lamp.classList.add("rubbing");
+    hint.textContent = "Ooh, that tickles…";
+    setTimeout(() => {
+      lamp.classList.add("summon");
+      hint.textContent = "Here comes your Genie!";
+    }, still ? 0 : 1500);
+    setTimeout(() => {
+      sessionStorage.setItem("genie", "awake");
+      welcome();
+      $("#ask").elements.message.focus();
+    }, still ? 0 : 3000);
+  };
+  $("#log").replaceChildren(el("div", { className: "welcome" }, lamp, hint));
+}
+
 // An empty chat invites a first message.
 function welcome() {
+  $("#chat").classList.toggle("asleep", !awake());
+  if (!awake()) return sleeping();
   const ideas = [
     ["🌶️", "Spicy dinner under 300"],
     ["⚡", "Something quick to eat"],

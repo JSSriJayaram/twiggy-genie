@@ -4,7 +4,7 @@ Food ordering that an AI can use safely. It has a web chat (Genie), a REST API (
 
 ## Use the web app
 
-Open `https://twiggy-genie-1tqt.onrender.com`, sign up, and tell Genie what you want to eat. It searches, fills the cart and shows the bill. Nothing is ordered until you press **Confirm** or reply "yes" as your very next message. The cart is drawn as your tummy: you can change your budget there, filter Veg or Non-veg, and try for a coupon (3 tries, the third is kept). Coupons are kept in memory, so a restart forgets them. Restaurants are closed late at night (India time), so ordering is refused then.
+Open `https://twiggy-genie-1tqt.onrender.com`, sign up, and tell Genie what you want to eat. It searches, fills the cart and shows the bill. Nothing is ordered until you press **Confirm** or reply "yes" as your very next message. Rub the tummy to call Genie, then type. The cart is drawn as your tummy: you can change your budget there, filter Veg or Non-veg, and try for a coupon (3 tries, the third is kept). Coupons are kept in memory, so a restart forgets them. Restaurants are closed late at night (India time), so ordering is refused then.
 
 How the chat stays safe, all in code:
 
