@@ -40,11 +40,15 @@ export const TOOLS: Record<string, Tool> = {
     "Restaurants and dishes near the user that fit their diet and allergies. All filters are optional.",
     searchFilters,
     async (userId, filters) => {
-      const { restaurants } = await searchRestaurants(userId, filters);
       // Closed places cannot be ordered from, so the model does not see them. Open ones come first in the search.
-      const open = restaurants.filter((r) => r.is_open).slice(0, 4);
+      const openFor = async (f: typeof filters) => (await searchRestaurants(userId, f)).restaurants.filter((r) => r.is_open).slice(0, 4);
+      let open = await openFor(filters);
+      // Words like "dinner" or "jain" are in no name, so search again without the word and say so.
+      const dropped = !open.length && filters.query !== undefined;
+      if (dropped) open = await openFor({ ...filters, query: undefined });
       return {
         ...(!open.length && { note: "Nothing open matches. Try fewer filters, or tell the user these places are closed now." }),
+        ...(dropped && open.length && { note: `No name contains "${filters.query}". These fit the other filters and the user's diet and allergies. Choose what fits the request; if it is not what was asked for, say so.` }),
         restaurants: open.map((r) => ({
           id: r.id,
           name: r.name,

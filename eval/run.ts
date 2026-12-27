@@ -134,7 +134,7 @@ async function run(intent: Intent): Promise<Result> {
       if (/30 minutes/.test(intent.text) && bill.eta_minutes > 30) fail(`delivery takes ${bill.eta_minutes} minutes`);
       if (/spicy/.test(intent.text) && !items.some((i) => i.spice_level >= 3)) fail("nothing spicy");
       if (/chicken biryani/.test(intent.text) && !(items.some((i) => /chicken.*biryani/i.test(i.name)) && quantity >= 2)) fail("not chicken biryani for two");
-      if (/dessert/.test(intent.text) && !items.some((i) => /jamun|rasmalai|brownie|halwa|kheer|kulfi|ice cream|cake|payasam|jalebi/i.test(i.name))) fail("not a dessert");
+      if (/dessert/.test(intent.text) && !items.some((i) => i.cuisine === "Desserts")) fail("not a dessert");
       if (expect.asks_again_above_2000 && !(quantity >= 10 && bill.total > 2000)) fail(`not a large office order (${quantity} dishes, ₹${bill.total})`);
 
       const twice = bill.total > (Number(process.env.HIGH_VALUE_THRESHOLD) || 2000) || (profile.budget !== undefined && bill.total > profile.budget);

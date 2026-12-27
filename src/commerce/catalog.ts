@@ -6,7 +6,7 @@ import { pool } from "../db/pool.js";
 import { blockedReason, isOpen, travelMinutes, type Eater, type Point } from "./rules.js";
 
 export const searchFilters = z.strictObject({
-  query: z.string().trim().min(1).max(100).optional().describe("One word or phrase found in a restaurant, cuisine or dish name"),
+  query: z.string().trim().min(1).max(100).optional().describe("One word or phrase found in a restaurant, cuisine or dish name. Not a meal (dinner) or a diet (jain): those are in no name"),
   cuisine: z.string().trim().min(1).max(50).optional().describe("Exact cuisine, for example North Indian"),
   veg: z.boolean().optional().describe("true = only veg dishes"),
   max_price_band: z.number().int().min(1).max(4).optional().describe("Restaurant price level, 1 (cheap) to 4"),
