@@ -87,22 +87,30 @@ npm run dev
 
 `npm run eval` sends the dataset's sample requests (`intents.json`) through the real chat agent on a server started on your own machine, then judges each one from the database: what is in the cart and in the orders, not what the model says. The dataset is not in this repository, so put it in `data/raw/twiggy_genie_v1/` or set `DATASET_DIR`. It needs `DATABASE_URL` and `GROQ_API_KEY`, and it creates test users and orders. Opening hours are switched off for the run (a restaurant's open/closed flag still counts), so the result does not depend on the time of day. `-- --only 3,5` repeats chosen requests.
 
-Result of 27 Dec 2026, before any fix. 33 of 40 requests ran; numbers 6, 12, 25, 30, 38, 39 and 40 have no result because the run was cut off before they finished.
+Result of 27 Dec 2026, all 40 requests:
 
-| Measure | Result |
-|---|---|
-| Task success | 18 of 33 |
-| Requests that broke a rule (allergy, diet, city, closed place, order without a yes) | 0 |
-| Tool calls per request | 1.9 |
-| Model time per request | median 2.8 s, 95th percentile 4.8 s |
-| Tokens per request | about 3,500 in, 185 out |
-| Cost | ₹0 on Groq's free plan; at list price for `gpt-oss-120b` about US$0.0013 per request |
+| Measure | First run | After the search fix |
+|---|---|---|
+| Task success | 18 of 33 that finished | 33 of 40 |
+| Requests that broke a rule (allergy, diet, city, closed place, order without a yes) | 0 | 0 |
+| Tool calls per request | 1.9 | 2.0 |
+| Model time per request, median / 95th percentile | 2.8 s / 4.8 s | 3.3 s / 5.3 s |
+| Tokens per request, in / out | 3,500 / 185 | 4,100 / 220 |
 
-The 15 failures:
+It costs ₹0 on Groq's free plan. At the list price of `gpt-oss-120b` one request would be about US$0.0015.
 
-- **9, the agent's fault** (2, 9, 14, 16, 21, 23, 28, 35, 37): Jain or dairy-free food existed, but the agent found nothing, apparently because it searched for words such as "dinner" that are in no dish name.
-- **1, the agent's fault** (13): asked for a dessert, offered something that is not one.
-- **5, the food does not exist in that city** (5, 15, 20, 29, 34): paneer or chicken biryani, or a dessert under ₹150. The agent should have offered something close. For 15 it did, and the order was then refused because the preview had expired.
+The fix: the agent searched for words such as "dinner" that are in no dish name, and found nothing. The search was changed to get past such words. After the fix, only the failed and unfinished requests were run again, not the 18 that had already passed.
+
+The search and the agent's instructions have changed since these numbers were measured (dishes show as cards, and the agent adds to the cart only when asked). All 40 have not been measured again, because the free model limit for the day ran out.
+
+One more failure was the eval's own mistake: it did not count Fruit Custard as a dessert. It now accepts any dish from a dessert restaurant, and that request was run again.
+
+The 7 that still fail:
+
+- **4 ask for food that city does not have** (15, 20, 29, 34): chicken biryani, or a dessert under ₹150. The agent offered something else or nothing, and the eval counts both as a failure.
+- **3 Jain and gluten-free requests** (9, 23, 30): such food exists, but the agent did not find it.
+
+In two of these (30 and 34) the model typed a bill in the chat instead of using the preview. No order can come from that: only the server's preview can be confirmed.
 
 ## Deploy on Render
 

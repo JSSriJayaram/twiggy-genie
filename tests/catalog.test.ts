@@ -106,4 +106,7 @@ test("a search understands dishes, courses and heat", () => {
   assert.deepEqual(dishes("biryani"), ["Egg Biryani"]); // the dish, not "Biryani Express"
   assert.deepEqual(dishes("sweet corner"), ["Masala Dosa"]); // a restaurant's whole name
   assert.deepEqual(dishes("pizza"), []);
+  // Diet words are in no name; the profile already filters for them.
+  assert.deepEqual(dishes("light jain lunch"), dishes("lunch"));
+  assert.equal(dishes("jain food, gluten free").length, rows.length);
 });
