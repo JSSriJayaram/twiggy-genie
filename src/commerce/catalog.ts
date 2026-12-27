@@ -20,12 +20,18 @@ export const searchFilters = z.strictObject({
 // The data has no "dessert" label on dishes, so these names are what "sweet" means.
 const SWEETS = ["gulab jamun", "rasmalai", "fruit custard", "chocolate brownie", "peanut chikki"];
 
+// Words that describe food but are not in any dish name. Spice, veg and price have their own filters.
+const FILLER = /\b(spicy|crispy|hot|quick|tasty|veg|non-?veg|breakfast|lunch|dinner|meals?|snacks?|dish(es)?|something)\b/g;
+// parotha, parantha, porotta... all mean paratha.
+const PARATHA = /\bp[ao]r[ao]n?t+h?a\b/g;
+
 // Which dishes a search word means. A dish name wins over a restaurant name, so "biryani" does not
 // show only the sweets of "Biryani Express". "crispy dosa" falls back to its last word, "dosa".
 export function matching<T extends { name: string; cuisine: string; dish_name: string }>(rows: T[], query: string): T[] {
-  const q = query.toLowerCase();
+  const q = query.toLowerCase().replace(FILLER, "").replace(PARATHA, "paratha").trim().replace(/\s+/g, " ");
+  if (!q) return rows; // "dinner" names no dish, so the other filters decide
   const named = (words: string[]) => rows.filter((row) => words.some((w) => row.dish_name.toLowerCase().includes(w)));
-  if (/^(sweets?|desserts?)( dish(es)?)?$/.test(q)) return named(SWEETS);
+  if (/^(sweets?|desserts?)$/.test(q)) return named(SWEETS);
   for (const word of [q, q.split(" ").at(-1)!]) {
     const found = named([word]);
     if (found.length) return found;

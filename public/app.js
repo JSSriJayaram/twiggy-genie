@@ -273,7 +273,7 @@ async function loadCart() {
       await loadCart();
     });
   if (!cart.items.length) {
-    $("#cart").replaceChildren(el("p", { textContent: "Nothing yet. Ask Genie for something to eat." }));
+    $("#cart").replaceChildren(el("p", { textContent: "Nothing yet. Ask Genie for something to eat." }), budgetRow(cart.budget));
     return;
   }
   const review = el("button", { className: "primary", textContent: "Review order" });
@@ -303,8 +303,24 @@ async function loadCart() {
     ),
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
     cart.over_budget ? el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }) : "",
+    budgetRow(cart.budget),
     review,
   );
+}
+
+// The saved budget, changed by the user's own click. The AI has no tool for this.
+function budgetRow(budget) {
+  const input = el("input", { type: "number", min: 1, max: 1000000, value: budget ?? "", ariaLabel: "Budget per order in rupees", placeholder: "No limit" });
+  const form = el("form", { className: "budget" }, el("label", { textContent: "Budget per order ₹" }), input, el("button", { textContent: "Save" }));
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    attempt(async () => {
+      await api("PUT", "/me", { default_budget: input.value ? Number(input.value) : null });
+      await loadCart();
+      $("#cart").append(el("p", { role: "status", textContent: "Budget saved." }));
+    });
+  };
+  return form;
 }
 
 // ---- Orders ----

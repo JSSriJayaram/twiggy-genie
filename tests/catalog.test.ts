@@ -90,4 +90,6 @@ test("a search word means the dish first, and sweet means desserts", () => {
   assert.deepEqual(dishes("biryani"), ["Egg Biryani"]);
   assert.deepEqual(dishes("desi"), ["Egg Biryani"]); // no dish of that name: the restaurant
   assert.deepEqual(dishes("pizza"), []);
+  assert.equal(dishes("dinner").length, 3); // not a dish: keep everything for the other filters
+  assert.deepEqual(matching([row("Tadka", "Aloo Paratha")], "crispy parotha").length, 1);
 });
