@@ -3,10 +3,11 @@
 import { z } from "zod";
 import { CITY_CENTRES } from "../auth/schemas.js";
 import { pool } from "../db/pool.js";
+import { isSweet, searchDishes } from "./search.js";
 import { blockedReason, isOpen, travelMinutes, type Eater, type Point } from "./rules.js";
 
 export const searchFilters = z.strictObject({
-  query: z.string().trim().min(1).max(100).optional().describe("A dish word such as dosa or biryani, or a restaurant or cuisine name. sweet finds desserts"),
+  query: z.string().trim().min(1).max(100).optional().describe("The user's own food words, for example spicy dinner, crispy paratha, sweets, quick snack, biryani, or a restaurant or cuisine name"),
   cuisine: z.string().trim().min(1).max(50).optional().describe("Exact cuisine, for example North Indian"),
   veg: z.boolean().optional().describe("true = only veg dishes"),
   max_price_band: z.number().int().min(1).max(4).optional().describe("Restaurant price level, 1 (cheap) to 4"),
@@ -17,30 +18,9 @@ export const searchFilters = z.strictObject({
   max_eta_minutes: z.number().int().positive().optional().describe("Longest delivery time in minutes"),
 });
 
-// The data has no "dessert" label on dishes, so these names are what "sweet" means.
-const SWEETS = ["gulab jamun", "rasmalai", "fruit custard", "chocolate brownie", "peanut chikki"];
-
-// Words that describe food but are not in any dish name. Spice, veg and price have their own filters.
-const FILLER = /\b(spicy|crispy|hot|quick|tasty|veg|non-?veg|breakfast|lunch|dinner|meals?|snacks?|dish(es)?|something)\b/g;
-// parotha, parantha, porotta... all mean paratha.
-const PARATHA = /\bp[ao]r[ao]n?t+h?a\b/g;
-
-// Which dishes a search word means. A dish name wins over a restaurant name, so "biryani" does not
-// show only the sweets of "Biryani Express". "crispy dosa" falls back to its last word, "dosa".
-export function matching<T extends { name: string; cuisine: string; dish_name: string }>(rows: T[], query: string): T[] {
-  const q = query.toLowerCase().replace(FILLER, "").replace(PARATHA, "paratha").trim().replace(/\s+/g, " ");
-  if (!q) return rows; // "dinner" names no dish, so the other filters decide
-  const named = (words: string[]) => rows.filter((row) => words.some((w) => row.dish_name.toLowerCase().includes(w)));
-  if (/^(sweets?|desserts?)$/.test(q)) return named(SWEETS);
-  for (const word of [q, q.split(" ").at(-1)!]) {
-    const found = named([word]);
-    if (found.length) return found;
-  }
-  return rows.filter((row) => [row.name, row.cuisine].some((text) => text.toLowerCase().includes(q)));
-}
-
 const RESTAURANTS_PER_SEARCH = 8; // a long answer costs the AI time and money
 const DISHES_PER_RESTAURANT = 5;
+const baseName = (dish: string) => dish.replace(/ \(.*\)$/, "");
 
 type FoundDish = { id: string; name: string; price: number; veg_type: string; spice_level: number; rating: number; eta_minutes: number };
 type FoundRestaurant = { id: string; name: string; cuisine: string; city: string; rating: number; eta_minutes: number; is_open: boolean; dishes: FoundDish[] };
@@ -85,11 +65,14 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
   );
 
   const found = new Map<string, FoundRestaurant>();
-  for (const row of filters.query ? matching(rows, filters.query) : rows) {
+  const search = searchDishes(rows, filters.query ?? "");
+  for (const row of search.rows) {
     if (blockedReason(row, user)) continue;
     if (filters.veg && row.veg_type !== "veg") continue;
     if (filters.max_price !== undefined && row.price > filters.max_price) continue;
     if (filters.min_spice_level !== undefined && row.spice_level < filters.min_spice_level) continue;
+    // Someone asking for heat does not mean a dessert, though the data gives some of them a chilli.
+    if (filters.min_spice_level && isSweet(row.dish_name)) continue;
     if (filters.max_spice_level !== undefined && row.spice_level > filters.max_spice_level) continue;
     const eta = row.prep_minutes + travelMinutes(row, user);
     if (filters.max_eta_minutes && eta > filters.max_eta_minutes) continue;
@@ -106,14 +89,25 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
   }
 
   // Only the best few dishes and restaurants, so the answer stays short.
+  // "quick" and "cheap" change what best means; otherwise it is the rating.
+  const first = (a: FoundDish, b: FoundDish) =>
+    (search.quick ? a.eta_minutes - b.eta_minutes : 0) || (search.cheap ? a.price - b.price : 0) || b.rating - a.rating || a.price - b.price || a.id.localeCompare(b.id);
   for (const restaurant of found.values()) {
-    restaurant.dishes.sort((a, b) => b.rating - a.rating || a.price - b.price || a.id.localeCompare(b.id));
-    restaurant.dishes.length = Math.min(restaurant.dishes.length, DISHES_PER_RESTAURANT);
+    // One size of each dish: Regular, Large and Combo of the same thing are not three choices.
+    const seen = new Set<string>();
+    restaurant.dishes = restaurant.dishes
+      .sort(first)
+      .filter((d) => !seen.has(baseName(d.name)) && seen.add(baseName(d.name)))
+      .slice(0, DISHES_PER_RESTAURANT);
   }
 
-  // Open first, then best rated, then quickest.
+  // Open first. Then the quickest or cheapest if asked for, else the best rated and quickest.
   const restaurants = [...found.values()].sort(
-    (a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_minutes - b.eta_minutes,
+    (a, b) =>
+      Number(b.is_open) - Number(a.is_open) ||
+      (search.quick || search.cheap ? first(a.dishes[0]!, b.dishes[0]!) : 0) ||
+      b.rating - a.rating ||
+      a.eta_minutes - b.eta_minutes,
   );
   // The budget is sent with the results so the AI knows it before it chooses a dish.
   return { budget: user.budget, extra_allergens: user.extra_allergens, restaurants: restaurants.slice(0, RESTAURANTS_PER_SEARCH) };

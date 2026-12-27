@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.js";
 import { hashToken } from "../src/auth/token.js";
-import { matching } from "../src/commerce/catalog.js";
+import { searchDishes, Trie } from "../src/commerce/search.js";
 import { pool } from "../src/db/pool.js";
 
 process.env.TOKEN_SECRET = randomBytes(32).toString("hex");
@@ -81,15 +81,29 @@ test("filters work and bad input is refused", async () => {
   assert.equal((await get("/restaurants/R999/menu", token)).status, 404);
 });
 
-test("a search word means the dish first, and sweet means desserts", () => {
-  const row = (name: string, dish_name: string) => ({ name, cuisine: "Street Food", dish_name });
-  const rows = [row("Sweet Corner", "Masala Dosa"), row("Biryani Express", "Gulab Jamun"), row("Desi Cafe", "Egg Biryani")];
-  const dishes = (q: string) => matching(rows, q).map((r) => r.dish_name);
-  assert.deepEqual(dishes("sweet"), ["Gulab Jamun"]);
+test("the trie finds a word from its start or with a wrong letter", () => {
+  const trie = new Trie();
+  for (const word of ["paratha", "paneer", "biryani", "dosa"]) trie.add(word);
+  assert.deepEqual(trie.find("parotha"), ["paratha"]);
+  assert.deepEqual(trie.find("panner"), ["paneer"]);
+  assert.deepEqual(trie.find("biriyani"), ["biryani"]);
+  assert.deepEqual(trie.find("bir"), ["biryani"]);
+  assert.deepEqual(trie.find("pizza"), []);
+});
+
+test("a search understands dishes, courses and heat", () => {
+  const row = (name: string, dish_name: string, spice_level: number) => ({ name, cuisine: "Street Food", dish_name, spice_level });
+  const rows = [
+    row("Sweet Corner", "Masala Dosa", 2),
+    row("Biryani Express", "Gulab Jamun", 1),
+    row("Desi Cafe", "Egg Biryani", 4),
+    row("Desi Cafe", "Pani Puri", 3),
+  ];
+  const dishes = (q: string) => searchDishes(rows, q).rows.map((r) => r.dish_name);
+  assert.deepEqual(dishes("spicy dinner under 300"), ["Egg Biryani"]); // no sweets, no snacks
+  assert.deepEqual(dishes("sweets"), ["Gulab Jamun"]);
   assert.deepEqual(dishes("crispy dosa"), ["Masala Dosa"]);
-  assert.deepEqual(dishes("biryani"), ["Egg Biryani"]);
-  assert.deepEqual(dishes("desi"), ["Egg Biryani"]); // no dish of that name: the restaurant
+  assert.deepEqual(dishes("biryani"), ["Egg Biryani"]); // the dish, not "Biryani Express"
+  assert.deepEqual(dishes("sweet corner"), ["Masala Dosa"]); // a restaurant's whole name
   assert.deepEqual(dishes("pizza"), []);
-  assert.equal(dishes("dinner").length, 3); // not a dish: keep everything for the other filters
-  assert.deepEqual(matching([row("Tadka", "Aloo Paratha")], "crispy parotha").length, 1);
 });

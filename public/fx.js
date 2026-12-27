@@ -103,6 +103,34 @@ export function fly(picture, target) {
   ).onfinish = () => copy.remove();
 }
 
+// ---- After an order: the tummy sits at the dining table, is served, and licks its lips ----
+export function feast(dishes) {
+  if (still) return burst();
+  const make = (className, ...children) => {
+    const node = Object.assign(document.createElement("div"), { className });
+    node.append(...children);
+    return node;
+  };
+  const scene = make(
+    "feast",
+    make("caption", "Order placed! Your tummy is waiting at the table."),
+    make(
+      "dining",
+      make("diner", picture("food/stomach.svg"), make("tongue")),
+      make("cutlery left", "🍴"),
+      make("cutlery right", "🥄"),
+      make("tabletop"),
+      make("served", ...dishes.slice(0, 3).map((src) => make("serving", picture(src)))),
+      make("waiter", "🤵"),
+    ),
+    make("caption yum", "Yummm!"),
+  );
+  scene.onclick = () => scene.remove(); // a tap skips it
+  document.body.append(scene);
+  setTimeout(() => scene.remove(), 5500);
+  setTimeout(burst, 2600);
+}
+
 // ---- A burst of food confetti, for a placed order or a grabbed coupon ----
 export function burst() {
   if (still) return;

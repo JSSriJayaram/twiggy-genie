@@ -1,4 +1,4 @@
-import { burst, couponGame, entrance, fly } from "./fx.js";
+import { burst, couponGame, entrance, feast, fly } from "./fx.js";
 // The web app. All text from the model or the dataset is added with textContent, never as HTML.
 const $ = (selector, root = document) => root.querySelector(selector);
 let token = sessionStorage.getItem("token");
@@ -185,8 +185,10 @@ function welcome() {
   );
 }
 
+let ordering = []; // the pictures of the dishes on the newest bill
 // The server keeps the confirmation id. The page only knows the preview number.
 function ticket(bill) {
+  ordering = bill.items.map((i) => `food/${drawingOf(i.name)}.svg`);
   for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
   const confirm = el("button", { className: "confirm", textContent: `Confirm order, ${rupees(bill.total)}` });
   lastConfirm = confirm;
@@ -265,7 +267,7 @@ async function send(path, body) {
     },
     preview: ticket,
     order: () => {
-      burst();
+      feast(ordering);
       for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
     },
     error: ({ message }) => bubble("genie failed", message),
