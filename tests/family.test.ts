@@ -44,7 +44,7 @@ after(async () => {
 
 test("everyone chosen is protected, and three people get 5% off", async () => {
   const meat = (await pool.query(
-    "select d.id from dishes d join restaurants r on r.id = d.restaurant_id where r.city = 'Bengaluru' and r.is_open and d.veg_type = 'nonveg' order by d.id limit 1",
+    "select d.id from dishes d join restaurants r on r.id = d.restaurant_id where r.city = 'Bengaluru' and r.is_open and d.veg_type = 'nonveg' and not 'peanut' = any(d.allergens) order by d.id limit 1",
   )).rows[0].id;
   await call("POST", "/family", { name: "Amma", relation: "parent", diet: "veg", allergens: ["peanut"] });
   const tree = (await call("POST", "/family", { name: "Ravi", relation: "friend", diet: "nonveg", allergens: [] })).body;
