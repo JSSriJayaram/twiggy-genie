@@ -83,6 +83,27 @@ npm run dev
 
 `npm test` and `npm run typecheck` check the code. `seed` creates missing tables and loads restaurants and dishes; it is safe to repeat.
 
+## How well the agent does
+
+`npm run eval` sends the dataset's sample requests (`intents.json`) through the real chat agent on a server started on your own machine, then judges each one from the database: what is in the cart and in the orders, not what the model says. The dataset is not in this repository, so put it in `data/raw/twiggy_genie_v1/` or set `DATASET_DIR`. It needs `DATABASE_URL` and `GROQ_API_KEY`, and it creates test users and orders. Opening hours are switched off for the run (a restaurant's open/closed flag still counts), so the result does not depend on the time of day. `-- --only 3,5` repeats chosen requests.
+
+Result of 27 Dec 2026, before any fix. 33 of 40 requests ran; numbers 6, 12, 25, 30, 38, 39 and 40 have no result because the run was cut off before they finished.
+
+| Measure | Result |
+|---|---|
+| Task success | 18 of 33 |
+| Requests that broke a rule (allergy, diet, city, closed place, order without a yes) | 0 |
+| Tool calls per request | 1.9 |
+| Model time per request | median 2.8 s, 95th percentile 4.8 s |
+| Tokens per request | about 3,500 in, 185 out |
+| Cost | ₹0 on Groq's free plan; at list price for `gpt-oss-120b` about US$0.0013 per request |
+
+The 15 failures:
+
+- **9, the agent's fault** (2, 9, 14, 16, 21, 23, 28, 35, 37): Jain or dairy-free food existed, but the agent found nothing, apparently because it searched for words such as "dinner" that are in no dish name.
+- **1, the agent's fault** (13): asked for a dessert, offered something that is not one.
+- **5, the food does not exist in that city** (5, 15, 20, 29, 34): paneer or chicken biryani, or a dessert under ₹150. The agent should have offered something close. For 15 it did, and the order was then refused because the preview had expired.
+
 ## Deploy on Render
 
 1. Sign in to Render with GitHub.
@@ -94,4 +115,4 @@ On the free plan the service sleeps after 15 minutes without traffic, and the ne
 
 ## More
 
-[API contract](docs/API_CONTRACT.md) · [Decisions](docs/DECISIONS.md)
+[API contract](docs/API_CONTRACT.md) · [Decisions](docs/DECISIONS.md) · [Architecture](ARCHITECTURE.md)
