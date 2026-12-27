@@ -1,3 +1,4 @@
+import { ring } from "./tasty.js";
 import { burst, couponGame, entrance, feast, fly } from "./fx.js";
 // The web app. All text from the model or the dataset is added with textContent, never as HTML.
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -203,7 +204,7 @@ function sleeping() {
       $("#ask").elements.message.focus();
     }, still ? 0 : 3000);
   };
-  $("#log").replaceChildren(el("div", { className: "welcome" }, lamp, hint));
+  $("#log").replaceChildren(el("div", { className: "welcome" }, ring(), lamp, hint));
 }
 
 // An empty chat invites a first message.
@@ -674,3 +675,5 @@ $("#theme").onclick = () => {
   localStorage.setItem("theme", theme);
   document.documentElement.dataset.theme = theme;
 };
+
+$("#auth .lead").after(ring());

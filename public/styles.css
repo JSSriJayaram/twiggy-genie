@@ -256,3 +256,28 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 .track input::-moz-range-thumb { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--paper) url("food/plate.svg") center / cover; }
 .track img { width: 56px; transition: scale 0.1s; }
 .theme { font-size: 1.1rem; }
+
+/* A turning ring of steaming dishes */
+.ring { height: 150px; perspective: 700px; overflow: hidden; }
+.wheel { position: relative; width: 84px; height: 84px; margin: 42px auto 0; transform-style: preserve-3d; animation: turn 24s linear infinite; }
+.wheel span { position: absolute; inset: 0; }
+.wheel span:nth-child(1) { transform: rotateY(0deg) translateZ(170px); }
+.wheel span:nth-child(2) { transform: rotateY(45deg) translateZ(170px); }
+.wheel span:nth-child(3) { transform: rotateY(90deg) translateZ(170px); }
+.wheel span:nth-child(4) { transform: rotateY(135deg) translateZ(170px); }
+.wheel span:nth-child(5) { transform: rotateY(180deg) translateZ(170px); }
+.wheel span:nth-child(6) { transform: rotateY(225deg) translateZ(170px); }
+.wheel span:nth-child(7) { transform: rotateY(270deg) translateZ(170px); }
+.wheel span:nth-child(8) { transform: rotateY(315deg) translateZ(170px); }
+.wheel img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; box-shadow: 0 0 24px #ff9d2e99; transition: scale 0.25s, rotate 0.25s; }
+.wheel img:hover { scale: 1.35; rotate: -10deg; }
+.wheel span::before { content: "♨"; position: absolute; left: 0; right: 0; top: -20px; text-align: center; font-size: 26px; color: #fff8; animation: steam 2.2s ease-out infinite; }
+.wheel span:nth-child(even)::before { animation-delay: 1.1s; }
+@keyframes turn { to { transform: rotateY(-360deg); } }
+@keyframes steam { from { opacity: 0; translate: 0 10px; } 40% { opacity: 1; } to { opacity: 0; translate: 0 -14px; } }
+
+/* Food hidden behind the page, seen only around the pointer (login and the tummy screen) */
+#reveal { display: none; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; grid-template-columns: repeat(auto-fill, 110px); gap: 8px; align-content: start; mask-image: radial-gradient(circle 130px at var(--x, -200px) var(--y, -200px), #000 40%, transparent); }
+body:has(#auth:not([hidden])) #reveal, body:has(main.asleep:not([hidden])) #reveal { display: grid; }
+#reveal img { width: 110px; height: 110px; object-fit: cover; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { #reveal { display: none !important; } }
