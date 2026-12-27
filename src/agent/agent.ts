@@ -157,7 +157,9 @@ export async function runTurn(userId: string, session: Session, message: string,
           // The page draws these as food cards, so the model does not have to list them.
           if (dishes.length) send("dishes", { dishes: dishes.slice(0, 6) });
         }
-        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(error ? { error } : result) });
+        // The model never needs the confirmation id or the address, so it does not get them.
+        const told = !error && name === "preview_order" ? { total: (result as Bill).total, shown_to_user: true } : result;
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(error ? { error } : told) });
       }
       // The bill is shown by the server, not retold by the model, and the turn ends to wait for the user.
       if (bill) {

@@ -197,3 +197,14 @@ test("chat needs a login, a short message, and is limited per user", async () =>
   assert.equal((await chat(a, { message: "hi" }, "/chat", url)).status, 429);
   assert.equal((await chat(b, { message: "hi" }, "/chat", url)).status, 200);
 });
+
+test("the model is not sent the confirmation id or the address", async () => {
+  const token = await shopper();
+  seen = [];
+  // A search after the preview makes the model take another step, with the preview result in its messages.
+  script = [[["add_to_cart", { dish_id: dishId, quantity: 1 }], ["preview_order", {}], ["search_dishes", {}]], "Done"];
+  await chat(token, { message: "get me dinner" });
+  assert.equal(seen.length, 2);
+  assert.ok(!seen[1]!.includes("confirmation_id"));
+  assert.ok(seen[1]!.includes("shown_to_user"));
+});

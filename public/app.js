@@ -61,9 +61,8 @@ function signOut() {
   token = null;
   sessionStorage.removeItem("token");
   sessionStorage.removeItem("genie");
-  for (const form of document.querySelectorAll("#auth form")) form.reset();
-  welcome();
-  show("auth");
+  // A fresh page, so nothing of this user (profile, cart, orders, chat) is left for the next one.
+  location.reload();
 }
 
 // ---- Profile forms (sign up and edit share the fields) ----
