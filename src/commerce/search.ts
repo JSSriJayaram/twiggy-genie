@@ -61,18 +61,19 @@ const WANTS: Record<string, string> = {
   sweet: "sweet", sweets: "sweet", dessert: "sweet", desserts: "sweet",
   dinner: "meal", lunch: "meal", meal: "meal", meals: "meal",
   snack: "snack", snacks: "snack", breakfast: "breakfast",
-  spicy: "spicy", hot: "spicy", quick: "quick", fast: "quick", cheap: "cheap",
+  curry: "curry", curries: "curry", spicy: "spicy", hot: "spicy", quick: "quick", fast: "quick", cheap: "cheap",
 };
 const IGNORE = new Set(
-  "a an the i want need get me some something for to eat of with in under below less than rs rupees food dish dishes item items crispy tasty good veg non nonveg please today tonight now vegetarian jain light gluten dairy free without friendly".split(" "),
+  "a an the i want need get me some something for to eat of with in under below less than rs rupees food dish dishes item items crispy tasty good veg non nonveg please today tonight now vegetarian jain light gluten dairy free without friendly two three four five people person office party family group bowl healthy hungry comfort best order can you am what eat".split(" "),
 );
+const CURRY = /butter chicken|rogan josh|chettinad|kadai|butter masala|dal makhani|chole|manchurian|chilli paneer/;
 const wordsIn = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? [];
 
 export type Searchable = { name: string; cuisine: string; dish_name: string; spice_level: number };
 
 /** The dishes that answer the search, best first, and how to order them. */
 export function searchDishes<T extends Searchable>(rows: T[], query: string): { rows: T[]; quick: boolean; cheap: boolean } {
-  const typed = wordsIn(query);
+  const typed = wordsIn(query.replace(/chow ?mein/gi, "noodles"));
   const wants = new Set(typed.map((w) => WANTS[w]).filter(Boolean));
   const names = typed.filter((w) => !WANTS[w] && !IGNORE.has(w));
   const result = (found: T[]) => ({ rows: found, quick: wants.has("quick"), cheap: wants.has("cheap") });
@@ -103,6 +104,7 @@ export function searchDishes<T extends Searchable>(rows: T[], query: string): { 
   if (names.length && !found.length) found = having(inPlace);
 
   const course = (row: T) => courseOf(row.dish_name.toLowerCase());
+  if (wants.has("curry")) found = found.filter((r) => CURRY.test(r.dish_name.toLowerCase()));
   if (wants.has("sweet")) found = found.filter((r) => course(r) === "sweet");
   if (wants.has("meal")) found = found.filter((r) => course(r) === "meal");
   if (wants.has("snack")) found = found.filter((r) => course(r) === "snack");
