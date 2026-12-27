@@ -125,7 +125,7 @@ article h3 { color: var(--leaf); }
 #log .message.genie { position: relative; margin-left: 48px; border: 1px solid var(--line); border-top-left-radius: 3px; }
 .message.genie::before { content: "🧞"; position: absolute; left: -46px; top: 0; font-size: 30px; line-height: 1.2; animation: float 2.5s ease-in-out infinite; }
 #log .message.waiting { opacity: 1; display: flex; gap: 10px; align-items: center; }
-.pan { font-size: 1.5rem; animation: toss 0.7s ease-in-out infinite; }
+.cooker { width: 56px; height: 56px; }
 .meter { display: block; margin-top: 4px; font-size: 0.65rem; opacity: 0.45; }
 .tool { align-self: flex-start; margin-left: 48px; padding: 3px 12px; border: 1px dashed var(--turmeric); border-radius: 20px; animation: slide 0.4s ease-out backwards; }
 .tool summary { cursor: pointer; list-style: none; }
@@ -281,3 +281,13 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 body:has(#auth:not([hidden])) #reveal, body:has(main.asleep:not([hidden])) #reveal { display: grid; }
 #reveal img { width: 110px; height: 110px; object-fit: cover; border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { #reveal { display: none !important; } }
+
+/* Real food photos, and a kitchen fire behind the page (dimmed so text stays readable). */
+.food img.photo { aspect-ratio: 4 / 3; object-fit: cover; animation: none; }
+html { background: linear-gradient(#000b, #000c), url("food/photos/kitchen-fire.jpg") center / cover fixed, var(--ground); }
+html::after { content: ""; position: fixed; inset: auto 0 0 0; height: 35vh; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, #ff6a0066, transparent 70%); animation: flicker 1.3s ease-in-out infinite alternate; }
+@keyframes flicker { 0% { opacity: 0.55; transform: scaleY(0.92); } 60% { opacity: 1; } 100% { opacity: 0.75; transform: scaleY(1.08); transform-origin: bottom; } }
+.credits { text-align: center; font-size: 0.75rem; opacity: 0.7; }
+.credits a { color: inherit; }
+#log > * { scroll-margin-bottom: 140px; }

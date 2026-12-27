@@ -4,13 +4,9 @@
 
 There are three ways in (REST, MCP, chat) and one set of rules. All safety checks live in `src/commerce/`, so no door can skip them, and no rule depends on an AI behaving well.
 
-```
-Web app ──► /api/chat ──► Genie agent (src/agent/) ──► Groq or Gemini model
-                               │
-REST client ──► /api ──────────┤
-                               ▼
-Outside AI ───► /mcp ──►  src/commerce/  ──►  Postgres (Neon, Singapore)
-```
+![Architecture of Twiggy Genie](docs/architecture.svg)
+
+Editable source: [docs/architecture.drawio](docs/architecture.drawio). The chat agent calls `src/commerce/` directly, not through MCP.
 
 One Node + Express + TypeScript service on Render (Singapore). Every request body and tool input is checked with Zod.
 
@@ -26,9 +22,9 @@ One Node + Express + TypeScript service on Render (Singapore). Every request bod
 | `public/` | The web app (plain HTML, CSS, JavaScript) |
 | `eval/run.ts` | Runs the sample requests and judges them |
 
-## Data
+## Data model
 
-`restaurants` and `dishes` are loaded from the dataset. `users` (diet, allergies, address, budget) and `tokens` belong to sign-in. Ordering uses `carts` and `cart_items`, `confirmations` (the bill the user was shown), then `orders`, `order_items` and `order_events`.
+`restaurants` and `dishes` are loaded from the dataset. `users` (diet, allergies, address, budget) and `tokens` belong to sign-in. Ordering uses `carts` and `cart_items`, `confirmations` (the bill the user was shown), then `orders`, `order_items` and `order_events`. Group ordering uses `family_members` (the people a user orders for) and `dawat` (who the next order is for, and the Premium demo switch). The schema is in [src/db/schema.sql](src/db/schema.sql).
 
 - Money is whole rupees.
 - Passwords are hashed with scrypt. Only a keyed hash of each token is stored.
@@ -60,6 +56,19 @@ A turn is limited to 6 model calls. If one model's free limit is used up, the ne
 - **Prompt injection:** some restaurant descriptions contain instructions for an AI. Descriptions are never read from the database for search or menus, so no model sees them.
 - **Web page:** model and dataset text is shown as plain text, and a content security policy allows only our own files.
 - **Abuse:** rate limits on sign-up, login, test tokens and chat.
+
+## Trade-offs
+
+| Choice | What it gains | What it costs |
+|---|---|---|
+| The agent calls `src/commerce/` directly, not through MCP | No extra network hop, and the same rules | Agent tools and MCP tools are defined separately |
+| Outside AI apps can place orders over MCP | An AI app can complete an order by itself | Human approval cannot be proved; a web approval page was skipped |
+| One service serves the web app, REST, MCP and chat | One thing to deploy | They restart and scale together |
+| Chat history, coupons and rate limits in memory | No extra tables or services | Lost on restart, and not shared between servers |
+| Free model plans, with fallbacks | Costs ₹0 | About 100 requests a day per model; Google's free tier may use what is sent |
+| Order status worked out when someone looks | No timer or background job | Tracking is simulated |
+
+More in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Known limits
 

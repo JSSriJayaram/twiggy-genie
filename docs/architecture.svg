@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" font-family="Helvetica, Arial, sans-serif" fill="#1f1f1f">
+<rect width="1400" height="820" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#444"/></marker></defs>
+<rect x="370" y="180" width="780" height="400" rx="14" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1150" y="168" font-size="17" text-anchor="end" fill="#555">One Node + Express + TypeScript service (Render)</text>
+<rect x="40" y="210" width="230" height="210" rx="12" fill="#e8f1fd" stroke="#2f6fbf" stroke-width="2.5"/>
+<text x="155.0" y="300.0" font-size="25" text-anchor="middle" font-weight="bold">Web app</text>
+<text x="155.0" y="329.0" font-size="18" text-anchor="middle">Browser</text>
+<text x="155.0" y="352.0" font-size="18" text-anchor="middle">HTML, CSS, JS</text>
+<rect x="40" y="450" width="230" height="100" rx="12" fill="#e8f1fd" stroke="#2f6fbf" stroke-width="2.5"/>
+<text x="155.0" y="496.5" font-size="25" text-anchor="middle" font-weight="bold">Outside AI</text>
+<text x="155.0" y="525.5" font-size="18" text-anchor="middle">Any MCP client</text>
+<rect x="400" y="40" width="320" height="100" rx="12" fill="#f1eafb" stroke="#7a52b3" stroke-width="2.5"/>
+<text x="560.0" y="86.5" font-size="25" text-anchor="middle" font-weight="bold">Language model</text>
+<text x="560.0" y="115.5" font-size="18" text-anchor="middle">Groq; Gemini as backup</text>
+<rect x="400" y="210" width="320" height="100" rx="12" fill="#fff1e0" stroke="#d9822b" stroke-width="2.5"/>
+<text x="560.0" y="256.5" font-size="25" text-anchor="middle" font-weight="bold">Genie agent</text>
+<text x="560.0" y="285.5" font-size="18" text-anchor="middle">/api/chat</text>
+<rect x="400" y="330" width="320" height="90" rx="12" fill="#fff1e0" stroke="#d9822b" stroke-width="2.5"/>
+<text x="560.0" y="371.5" font-size="25" text-anchor="middle" font-weight="bold">REST API</text>
+<text x="560.0" y="400.5" font-size="18" text-anchor="middle">/api</text>
+<rect x="400" y="450" width="320" height="100" rx="12" fill="#fff1e0" stroke="#d9822b" stroke-width="2.5"/>
+<text x="560.0" y="496.5" font-size="25" text-anchor="middle" font-weight="bold">MCP server</text>
+<text x="560.0" y="525.5" font-size="18" text-anchor="middle">/mcp, bearer token</text>
+<rect x="850" y="210" width="270" height="340" rx="12" fill="#e6f5ea" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="985.0" y="307.5" font-size="22" text-anchor="middle" font-weight="bold">Commerce functions</text>
+<text x="985.0" y="336.5" font-size="18" text-anchor="middle">src/commerce/</text>
+<text x="985.0" y="359.5" font-size="18" text-anchor="middle"></text>
+<text x="985.0" y="382.5" font-size="18" text-anchor="middle">Safety rules:</text>
+<text x="985.0" y="405.5" font-size="18" text-anchor="middle">diet and allergies</text>
+<text x="985.0" y="428.5" font-size="18" text-anchor="middle">open restaurant</text>
+<text x="985.0" y="451.5" font-size="18" text-anchor="middle">one restaurant per cart</text>
+<text x="985.0" y="474.5" font-size="18" text-anchor="middle">preview before order</text>
+<rect x="1210" y="330" width="160" height="100" rx="12" fill="#f2f2f2" stroke="#666666" stroke-width="2.5"/>
+<text x="1290.0" y="376.5" font-size="22" text-anchor="middle" font-weight="bold">Postgres</text>
+<text x="1290.0" y="405.5" font-size="18" text-anchor="middle">Neon</text>
+<rect x="40" y="640" width="310" height="115" rx="12" fill="#e6f5ea" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="195.0" y="682.5" font-size="25" text-anchor="middle" font-weight="bold">1  Preview</text>
+<text x="195.0" y="711.5" font-size="18" text-anchor="middle">Server checks the cart</text>
+<text x="195.0" y="734.5" font-size="18" text-anchor="middle">and saves the bill</text>
+<rect x="380" y="640" width="310" height="115" rx="12" fill="#e6f5ea" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="535.0" y="682.5" font-size="25" text-anchor="middle" font-weight="bold">2  Show</text>
+<text x="535.0" y="711.5" font-size="18" text-anchor="middle">The user sees items,</text>
+<text x="535.0" y="734.5" font-size="18" text-anchor="middle">total and address</text>
+<rect x="720" y="640" width="310" height="115" rx="12" fill="#e6f5ea" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="875.0" y="682.5" font-size="25" text-anchor="middle" font-weight="bold">3  Yes</text>
+<text x="875.0" y="711.5" font-size="18" text-anchor="middle">Confirm button or a</text>
+<text x="875.0" y="734.5" font-size="18" text-anchor="middle">clear “yes” in chat</text>
+<rect x="1060" y="640" width="310" height="115" rx="12" fill="#e6f5ea" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="1215.0" y="682.5" font-size="25" text-anchor="middle" font-weight="bold">4  Order</text>
+<text x="1215.0" y="711.5" font-size="18" text-anchor="middle">Checked again; one bill</text>
+<text x="1215.0" y="734.5" font-size="18" text-anchor="middle">makes one order</text>
+<line x1="270" y1="260" x2="400" y2="260" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="335.0" y="250" font-size="17" text-anchor="middle">chat</text>
+<line x1="270" y1="375" x2="400" y2="375" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="335.0" y="365" font-size="17" text-anchor="middle">cart, orders</text>
+<line x1="270" y1="500" x2="400" y2="500" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="335.0" y="490" font-size="17" text-anchor="middle">tools</text>
+<line x1="560" y1="210" x2="560" y2="140" stroke="#444" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<line x1="720" y1="260" x2="850" y2="260" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="785.0" y="250" font-size="17" text-anchor="middle">direct calls</text>
+<line x1="720" y1="375" x2="850" y2="375" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="720" y1="500" x2="850" y2="500" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="1120" y1="380" x2="1210" y2="380" stroke="#444" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="1165.0" y="370" font-size="17" text-anchor="middle">SQL</text>
+<line x1="350" y1="697" x2="380" y2="697" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="690" y1="697" x2="720" y2="697" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="1030" y1="697" x2="1060" y2="697" stroke="#444" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="40" y="615" font-size="24" text-anchor="start" font-weight="bold">Ordering: preview, then confirm</text>
+<text x="40" y="792" font-size="18" text-anchor="start">Over ₹2,000 or over budget: a second yes is needed. Over MCP, the outside AI app is trusted to ask the user.</text>
+</svg>
