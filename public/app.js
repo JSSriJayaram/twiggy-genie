@@ -1,3 +1,4 @@
+import { entrance } from "./fx.js";
 // The web app. All text from the model or the dataset is added with textContent, never as HTML.
 const $ = (selector, root = document) => root.querySelector(selector);
 let token = sessionStorage.getItem("token");
@@ -53,6 +54,7 @@ function signIn(newToken) {
   token = newToken;
   sessionStorage.setItem("token", token);
   show("chat");
+  entrance();
 }
 function signOut() {
   token = null;
@@ -152,7 +154,7 @@ function welcome() {
     el(
       "div",
       { className: "welcome" },
-      el("img", { src: "food/plate.svg", alt: "" }),
+      el("img", { src: "food/stomach.svg", alt: "A hungry stomach", className: "tummy" }),
       el("h2", { textContent: "Hungry? Tell Genie what you feel like." }),
       el(
         "div",
