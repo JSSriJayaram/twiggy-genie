@@ -99,7 +99,9 @@ Result of 27 Dec 2026, all 40 requests:
 
 It costs ₹0 on Groq's free plan. At the list price of `gpt-oss-120b` one request would be about US$0.0015.
 
-The fix: the agent searched for words such as "dinner" that are in no dish name, and found nothing. The search now drops such a word and tells the model. After the fix, only the failed and unfinished requests were run again, not the 18 that had already passed.
+The fix: the agent searched for words such as "dinner" that are in no dish name, and found nothing. The search was changed to get past such words. After the fix, only the failed and unfinished requests were run again, not the 18 that had already passed.
+
+The search and the agent's instructions have changed since these numbers were measured (dishes show as cards, and the agent adds to the cart only when asked). All 40 have not been measured again, because the free model limit for the day ran out.
 
 One more failure was the eval's own mistake: it did not count Fruit Custard as a dessert. It now accepts any dish from a dessert restaurant, and that request was run again.
 
