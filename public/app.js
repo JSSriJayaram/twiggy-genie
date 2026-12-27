@@ -57,7 +57,7 @@ function signIn(newToken) {
 function signOut() {
   token = null;
   sessionStorage.removeItem("token");
-  $("#log").replaceChildren();
+  welcome();
   show("auth");
 }
 
@@ -90,6 +90,71 @@ function bubble(who, text = "") {
 }
 
 let lastConfirm; // the button of the newest bill
+
+// Which drawing fits a dish, guessed from its name. The first match wins.
+const DRAWINGS = [
+  ["drink", /lassi|shake|juice|coffee|tea|chai|soda|cooler|milk\b/i],
+  ["sweet", /jamun|halwa|kheer|ice cream|cake|brownie|rasmalai|rasgulla|payasam|sweet(?! corn)|kulfi|pastry/i],
+  ["rice", /biryani|rice|pulao|khichdi|pongal/i],
+  ["noodles", /noodle|chow|hakka|pasta|maggi|ramen/i],
+  ["dosa", /dosa|uttapam|idli|vada\b/i],
+  ["roll", /roll|wrap|frankie|burger|sandwich|shawarma/i],
+  ["bread", /naan|roti|paratha|kulcha|poori|puri|bread|pizza|chapati/i],
+  ["curry", /chicken|mutton|rogan|fish|prawn|egg|curry|masala|paneer|dal|gravy|sambar|korma|soup|manchurian|kofta|chole|rajma/i],
+];
+const drawingOf = (name) => DRAWINGS.find(([, words]) => words.test(name))?.[0] ?? "plate";
+const VEG = { veg: "Veg", egg: "Contains egg", nonveg: "Non-veg" };
+
+// Food cards. "Add" uses the same cart route as everywhere else, so every safety rule applies.
+function foodCards({ dishes }) {
+  const cards = dishes.map((dish) => {
+    const add = el("button", { className: "add", textContent: "Add", ariaLabel: `Add ${dish.name}` });
+    add.onclick = () =>
+      attempt(async () => {
+        await api("POST", "/cart/items", { dish_id: dish.id, quantity: 1 });
+        add.textContent = "Added";
+        await loadCart();
+      });
+    return el(
+      "article",
+      { className: "food" },
+      el("img", { src: `food/${drawingOf(dish.name)}.svg`, alt: "" }),
+      el("h3", {}, el("span", { className: `mark ${dish.veg}`, title: VEG[dish.veg], role: "img", ariaLabel: VEG[dish.veg] }), dish.name),
+      dish.at && el("p", { textContent: dish.at }),
+      el("p", { textContent: `${"🌶".repeat(dish.spice) || "Not spicy"}${dish.eta ? `  ${dish.eta} min` : ""}` }),
+      el("div", { className: "price" }, el("strong", { textContent: rupees(dish.price) }), add),
+    );
+  });
+  const node = el("div", { className: "cards" }, ...cards);
+  $("#log").append(node);
+  node.scrollIntoView({ block: "end" });
+}
+
+// An empty chat invites a first message.
+function welcome() {
+  const ideas = ["Spicy dinner under 300", "Something quick to eat", "A crispy dosa", "Gulab jamun for dessert"];
+  $("#log").replaceChildren(
+    el(
+      "div",
+      { className: "welcome" },
+      el("img", { src: "food/plate.svg", alt: "" }),
+      el("h2", { textContent: "Hungry? Tell Genie what you feel like." }),
+      el(
+        "div",
+        { className: "ideas" },
+        ...ideas.map((idea) =>
+          el("button", {
+            textContent: idea,
+            onclick: () => {
+              $("#ask").elements.message.value = idea;
+              $("#ask").requestSubmit();
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+}
 
 // The server keeps the confirmation id. The page only knows the preview number.
 function ticket(bill) {
@@ -144,6 +209,7 @@ async function send(path, body) {
       answer = null;
       loadCart().catch(() => {});
     },
+    dishes: foodCards,
     preview: ticket,
     order: () => {
       for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
@@ -217,7 +283,7 @@ async function loadCart() {
       ),
     ),
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
-    cart.over_budget && el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }),
+    cart.over_budget ? el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }) : "",
     review,
   );
 }
@@ -285,13 +351,15 @@ $("#ask").onsubmit = (event) => {
   const message = input.value.trim();
   if (!message || sending) return;
   input.value = "";
+  $(".welcome")?.remove();
   bubble("user", message);
   send("/chat", { message });
 };
 $("#new-chat").onclick = () =>
   attempt(async () => {
     await api("DELETE", "/chat");
-    $("#log").replaceChildren();
+    welcome();
   });
 
+welcome();
 show(token ? "chat" : "auth");

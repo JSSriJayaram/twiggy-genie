@@ -50,7 +50,7 @@ export const TOOLS: Record<string, Tool> = {
           name: r.name,
           cuisine: r.cuisine,
           rating: r.rating,
-          dishes: r.dishes.slice(0, 3).map((d) => ({ id: d.id, name: d.name, price: d.price, spice: d.spice_level, eta: d.eta_minutes })),
+          dishes: r.dishes.slice(0, 3).map((d) => ({ id: d.id, name: d.name, price: d.price, veg: d.veg_type, spice: d.spice_level, eta: d.eta_minutes })),
         })),
       };
     },
@@ -61,7 +61,7 @@ export const TOOLS: Record<string, Tool> = {
     return {
       open: menu.is_open,
       hidden_count: menu.hidden_count,
-      dishes: menu.dishes.map((d) => ({ id: d.id, name: d.name, price: d.price, spice: d.spice_level })),
+      dishes: menu.dishes.map((d) => ({ id: d.id, name: d.name, price: d.price, veg: d.veg_type, spice: d.spice_level, eta: d.eta_minutes })),
     };
   }),
   view_cart: tool("The cart and its total.", none, (userId) => shortCart(userId)),
