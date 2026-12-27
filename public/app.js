@@ -97,7 +97,7 @@ const DRAWINGS = [
   ["sweet", /jamun|halwa|kheer|ice cream|cake|brownie|rasmalai|rasgulla|payasam|sweet(?! corn)|kulfi|pastry/i],
   ["rice", /biryani|rice|pulao|khichdi|pongal/i],
   ["noodles", /noodle|chow|hakka|pasta|maggi|ramen/i],
-  ["dosa", /dosa|uttapam|idli|vada\b/i],
+  ["dosa", /dosa|uttapam|idli/i],
   ["roll", /roll|wrap|frankie|burger|sandwich|shawarma/i],
   ["bread", /naan|roti|paratha|kulcha|poori|puri|bread|pizza|chapati/i],
   ["curry", /chicken|mutton|rogan|fish|prawn|egg|curry|masala|paneer|dal|gravy|sambar|korma|soup|manchurian|kofta|chole|rajma/i],
