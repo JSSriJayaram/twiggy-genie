@@ -62,7 +62,7 @@ export async function viewCart(userId: string) {
       blocked_reason: blockedReason(row, eater),
     }));
   const subtotal = items.reduce((sum, item) => sum + item.line_total, 0);
-  const coupon = couponOn(userId, subtotal);
+  const coupon = couponOn(userId, subtotal, eater.eating.length);
   const total = subtotal - coupon.discount;
   return {
     restaurant_id: (rows[0]?.restaurant_id ?? null) as string | null,

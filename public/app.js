@@ -43,10 +43,11 @@ const attempt = async (work) => {
 
 // ---- Screens ----
 function show(view) {
-  for (const id of ["auth", "chat", "orders", "profile"]) $(`#${id}`).hidden = id !== view;
+  for (const id of ["auth", "chat", "dawat", "orders", "profile"]) $(`#${id}`).hidden = id !== view;
   $("nav").hidden = view === "auth";
   for (const button of document.querySelectorAll("nav [data-view]")) button.ariaCurrent = button.dataset.view === view ? "page" : null;
   if (view === "chat") attempt(loadCart);
+  if (view === "dawat") attempt(async () => drawTree(await api("GET", "/family")));
   if (view === "orders") attempt(loadOrders);
   if (view === "profile") attempt(loadProfile);
 }
@@ -364,7 +365,7 @@ async function send(path, body) {
 // ---- Cart ----
 let eaten = 0; // dishes in the tummy last time, to know when to gulp
 async function loadCart() {
-  const { cart } = await api("GET", "/cart");
+  const [{ cart }, family] = await Promise.all([api("GET", "/cart"), api("GET", "/family")]);
   const count = cart.items.reduce((sum, i) => sum + i.quantity, 0);
   const tummy = $("#tummy");
   tummy.style.scale = 1 + Math.min(count, 8) * 0.05; // a fuller tummy is a bigger tummy
@@ -376,7 +377,7 @@ async function loadCart() {
       await loadCart();
     });
   if (!cart.items.length) {
-    $("#cart").replaceChildren(el("p", { textContent: "Empty and growling. Ask Genie for something to eat." }), budgetRow(cart.budget));
+    $("#cart").replaceChildren(el("p", { textContent: "Empty and growling. Ask Genie for something to eat." }), budgetRow(cart.budget), eatersRow(family));
     return;
   }
   const review = el("button", { className: "primary", textContent: "Review order" });
@@ -408,6 +409,7 @@ async function loadCart() {
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
     cart.tries_left ? luckButton(cart.tries_left) : "",
     cart.over_budget ? el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }) : "",
+    eatersRow(family),
     budgetRow(cart.budget),
     review,
   );
@@ -441,6 +443,80 @@ function budgetRow(budget) {
     });
   };
   return form;
+}
+
+// ---- Dawat: the family tree and who is eating ----
+const FACES = { me: "🙂", parent: "🧓", partner: "💞", sibling: "🧑", child: "🧒", friend: "🤝" };
+
+// Adds or removes one person from the next order, then redraws.
+async function toggleEater(family, id) {
+  const now = family.eaters ?? [];
+  const eaters = now.includes(id) ? now.filter((e) => e !== id) : [...now, id];
+  await api("PUT", "/family/eaters", { eaters: eaters.length ? eaters : ["me"] });
+}
+
+function drawTree(family) {
+  const person = (id, face, name, note) => {
+    const pick = el(
+      "button",
+      { className: "person", ariaPressed: String(Boolean(family.eaters?.includes(id))) },
+      el("span", { className: "face", textContent: face, ariaHidden: "true" }),
+      el("strong", { textContent: name }),
+      el("small", { textContent: note }),
+    );
+    pick.onclick = () => attempt(async () => (await toggleEater(family, id), drawTree(await api("GET", "/family"))));
+    if (id === "me") return el("div", { className: "leaf" }, pick);
+    const remove = el("button", { className: "quiet", textContent: "Remove", ariaLabel: `Remove ${name}` });
+    remove.onclick = () => attempt(async () => drawTree(await api("DELETE", `/family/${id}`)));
+    return el("div", { className: "leaf" }, pick, remove);
+  };
+  const rows = [["parent"], ["me", "partner", "sibling"], ["child"], ["friend"]].map((relations) => [
+    ...(relations.includes("me") ? [person("me", FACES.me, "Me", "from your profile")] : []),
+    ...family.members
+      .filter((m) => relations.includes(m.relation))
+      .map((m) => person(m.id, FACES[m.relation], m.name, [m.diet, ...m.allergens.map((a) => `no ${a}`)].join(", "))),
+  ]);
+  $("#tree").replaceChildren(...rows.filter((row) => row.length).map((row) => el("div", { className: "branch" }, ...row)));
+  $("#premium").checked = family.premium;
+}
+
+$("#premium").onchange = (event) => attempt(async () => drawTree(await api("PUT", "/family/premium", { premium: event.target.checked })));
+$("#member").onsubmit = (event) => {
+  event.preventDefault();
+  attempt(async () => {
+    const data = new FormData(event.target);
+    drawTree(await api("POST", "/family", { ...Object.fromEntries(data), allergens: data.getAll("allergens") }));
+    event.target.reset();
+    burst();
+  });
+};
+
+// Under the tummy: who the food is for, or a nudge to start a group.
+function eatersRow(family) {
+  const open = el("button", { className: "nudge", onclick: () => show("dawat") });
+  if (!family.members.length) {
+    open.textContent = "👨‍👩‍👧 Feeding more than you? Start a Dawat: 3 or more get 5% off";
+    return open;
+  }
+  open.textContent = "Open family tree";
+  const chip = (id, name) => {
+    const button = el("button", { textContent: name, ariaPressed: String(Boolean(family.eaters?.includes(id))) });
+    button.onclick = () =>
+      attempt(async () => {
+        await toggleEater(family, id);
+        for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+        await loadCart();
+      });
+    return button;
+  };
+  return el(
+    "div",
+    { className: "eaters" },
+    el("p", { textContent: family.eaters ? "Who is eating?" : "Who is this for? Pick before you order." }),
+    chip("me", family.eaters?.length === 1 && family.eaters[0] === "me" ? "Only me ✓" : "Me"),
+    ...family.members.map((m) => chip(m.id, m.name)),
+    open,
+  );
 }
 
 // ---- Orders ----

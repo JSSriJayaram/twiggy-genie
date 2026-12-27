@@ -227,3 +227,20 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 @keyframes rub { from { transform: translate(-60px, 0) rotate(0) translate(34px) rotate(0); } to { transform: translate(-60px, 0) rotate(360deg) translate(34px) rotate(-360deg); } }
 @keyframes jiggle { 50% { transform: scale(1.06, 0.94) rotate(-3deg); } }
 @keyframes out { 0% { opacity: 0; transform: translateY(40px) scale(0.05, 0.3) rotate(-30deg); } 30% { opacity: 1; } 100% { opacity: 1; transform: translateY(-130px) scale(1.25) rotate(0); } }
+
+/* Dawat: the family tree */
+#dawat { max-width: 720px; margin: 24px auto; padding: 0 16px; animation: reveal 0.7s ease-out; }
+#tree { display: grid; justify-items: center; gap: 0; margin: 20px 0; }
+.branch { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; position: relative; padding-top: 22px; }
+.branch + .branch::before { content: ""; position: absolute; top: 0; left: 50%; height: 18px; border-left: 3px solid var(--turmeric); }
+.leaf { display: grid; justify-items: center; animation: pop 0.5s cubic-bezier(.2,1.6,.4,1) backwards; }
+.person { display: grid; justify-items: center; width: 130px; padding: 10px; border-radius: 16px; border: 2px solid var(--line); transition: transform 0.2s; }
+.person:hover { transform: translateY(-5px); }
+.person[aria-pressed="true"] { border-color: var(--turmeric); box-shadow: 0 0 20px #ffb81c88; }
+.face { font-size: 2.4rem; animation: float 3s ease-in-out infinite; }
+.premium { margin: 12px 0 24px; padding: 12px; border: 2px dashed var(--turmeric); border-radius: 12px; }
+.eaters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.eaters p { width: 100%; margin: 0; font-weight: 700; }
+.eaters [aria-pressed="true"] { background: var(--turmeric); color: #2a1208; border-color: var(--turmeric); font-weight: 700; }
+.nudge { width: 100%; margin: 8px 0; border: 2px solid var(--leaf); border-radius: 12px; padding: 10px; font-weight: 700; }
+.eaters .nudge { width: auto; border: none; padding: 4px; text-decoration: underline; font-weight: 400; }

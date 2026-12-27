@@ -5,6 +5,7 @@ import { z } from "zod";
 import { pool, transaction } from "../db/pool.js";
 import { CartError, lockCart } from "./cart.js";
 import { loadEater } from "./catalog.js";
+import { clearEaters } from "./family.js";
 import { couponOn, endGame } from "./offers.js";
 import { dishProblem, isOverBudget, travelMinutes } from "./rules.js";
 
@@ -38,7 +39,7 @@ async function checkedCart(db: pg.PoolClient, userId: string, cartId: string, no
   }
   const items: Line[] = rows.map((r) => ({ dish_id: r.dish_id, name: r.name, quantity: r.quantity, unit_price: r.price }));
   const subtotal = items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
-  const coupon = couponOn(userId, subtotal);
+  const coupon = couponOn(userId, subtotal, eater.eating.length);
   return {
     ...coupon,
     restaurantId: rows[0].restaurant_id as string,
@@ -135,6 +136,7 @@ export async function placeOrder(userId: string, confirmationId: string, secondC
   });
   if (!placed) throw new CartError("SECOND_CONFIRMATION_REQUIRED");
   endGame(userId);
+  await clearEaters(userId);
   return placed;
 }
 

@@ -14,6 +14,13 @@ const OFFERS = [
   { label: "10% off, up to ₹75", off: (total: number) => Math.min(75, Math.floor(total / 10)) },
   { label: "15% off, up to ₹100", off: (total: number) => Math.min(100, Math.floor((total * 15) / 100)) },
 ];
+// Premium (a demo switch) on a group order draws from bigger ones.
+const PREMIUM = [
+  { label: "₹100 off", off: () => 100 },
+  { label: "₹150 off", off: () => 150 },
+  { label: "20% off, up to ₹250", off: (total: number) => Math.min(250, Math.floor(total / 5)) },
+  { label: "25% off, up to ₹300", off: (total: number) => Math.min(300, Math.floor(total / 4)) },
+];
 type Offer = (typeof OFFERS)[number];
 type Game = { tries: number; shown?: { offer: Offer; until: number }; won?: Offer };
 
@@ -21,10 +28,11 @@ const games = new Map<string, Game>();
 const gameOf = (userId: string) => games.get(userId) ?? { tries: 0 };
 
 /** Null when the game is over: a coupon is already won, or all tries are used. */
-export function spin(userId: string, now = Date.now(), pick = () => randomInt(OFFERS.length)) {
+export function spin(userId: string, now = Date.now(), pick = () => randomInt(OFFERS.length), premium = false) {
   const game = gameOf(userId);
   if (game.won || game.tries >= MAX_TRIES) return null;
-  const offer = OFFERS[pick()]!;
+  const offers = premium ? PREMIUM : OFFERS;
+  const offer = offers[pick() % offers.length]!;
   const tries = game.tries + 1;
   const final = tries === MAX_TRIES;
   games.set(userId, { tries, shown: { offer, until: now + SECONDS * 1000 }, won: final ? offer : undefined });
@@ -40,12 +48,20 @@ export function grab(userId: string, now = Date.now()) {
   return { label: game.shown.offer.label };
 }
 
-/** What the cart shows: the coupon, its value on this total, and the tries left. */
-export function couponOn(userId: string, total: number) {
+/** A premium coupon is lost if the order stops being a premium group order. */
+export function forfeitPremium(userId: string) {
   const { won, tries } = gameOf(userId);
+  if (won && PREMIUM.includes(won)) games.set(userId, { tries });
+}
+
+/** What the cart shows: the coupon, its value on this total, and the tries left. */
+export function couponOn(userId: string, total: number, people = 1) {
+  const { won, tries } = gameOf(userId);
+  const group = people >= 3 ? Math.min(200, Math.floor(total / 20)) : 0; // the Dawat discount: 5%
+  const off = (won && total > 0 ? won.off(total) : 0) + group;
   return {
-    coupon: won?.label ?? null,
-    discount: won && total > 0 ? Math.min(won.off(total), total) : 0,
+    coupon: [won?.label, group ? "Dawat 5% off" : null].filter(Boolean).join(" + ") || null,
+    discount: Math.min(off, total),
     tries_left: won ? 0 : MAX_TRIES - tries,
   };
 }

@@ -120,3 +120,20 @@ create index if not exists dishes_restaurant_idx on dishes (restaurant_id);
 create index if not exists orders_user_idx on orders (user_id, placed_at desc);
 create index if not exists order_items_order_idx on order_items (order_id);
 create index if not exists order_events_order_idx on order_events (order_id, at);
+
+-- Dawat (group ordering): the people a user orders for, and who the next order is for.
+create table if not exists family_members (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references users(id) on delete cascade,
+  name       text not null,
+  relation   text not null check (relation in ('parent', 'partner', 'sibling', 'child', 'friend')),
+  diet       text not null check (diet in ('veg', 'nonveg', 'jain', 'eggetarian')),
+  allergens  text[] not null default '{}' check (allergens <@ array['dairy','gluten','soy','peanut','tree_nut','egg','shellfish']),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists dawat (
+  user_id uuid primary key references users(id) on delete cascade,
+  eaters  text[],                          -- 'me' and member ids. null = not chosen yet
+  premium boolean not null default false   -- a demo switch: no payment anywhere
+);
