@@ -1,10 +1,13 @@
 /* A night kitchen: chilli and marigold glowing on dark roasted brown. */
-:root { color-scheme: dark; --ink: #fff1d6; --ground: #170c08; --paper: #2b1a11; --turmeric: #ffb81c; --leaf: #6fd08a; --chili: #c4342a; --alert: #ff8a75; --line: #5a3a22; }
+:root { color-scheme: dark; --ink: #effaf5; --ground: #06181a; --paper: #0e2b2e; --turmeric: #ffc145; --leaf: #7be08f; --chili: #c93a2b; --chili2: #e8742a; --alert: #ffa08f; --line: #1f5156; --glow: #0f5d5a; --header: #06181acc; --on-accent: #1c1206; }
+/* Two more colour sets; the palette button in the header moves between the three. */
+:root[data-theme="berry"] { --ink: #fdeefa; --ground: #180a1f; --paper: #2b1436; --turmeric: #ff9ecb; --chili: #a3168f; --chili2: #7b2cbf; --line: #54296a; --glow: #5a1d73; --header: #180a1fcc; }
+:root[data-theme="spice"] { --ink: #fff1d6; --ground: #170c08; --paper: #2b1a11; --turmeric: #ffb81c; --chili: #c4342a; --line: #5a3a22; --glow: #5c2410; --header: #170c08cc; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--ground) radial-gradient(ellipse at 50% 115%, #5c2410, transparent 65%) fixed; }
+html { background: var(--ground) radial-gradient(ellipse at 50% 115%, var(--glow), transparent 65%) fixed; }
 body { margin: 0; color: var(--ink); font: 16px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 24px; background: #170c08cc; border-bottom: 3px solid var(--turmeric); }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 24px; background: var(--header); border-bottom: 3px solid var(--turmeric); }
 h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
 h2 { font-size: 1.1rem; margin: 0 0 12px; }
 h3 { font-size: 1rem; margin: 0 0 8px; }
@@ -16,11 +19,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .quiet { background: transparent; border-color: transparent; text-decoration: underline; }
 nav { display: flex; flex-wrap: wrap; gap: 6px; }
 nav button { background: transparent; border-color: transparent; color: #fff; }
-nav [aria-current="page"], .choice [aria-pressed="true"] { background: var(--turmeric); color: #2a1208; border-color: var(--turmeric); }
+nav [aria-current="page"], .choice [aria-pressed="true"] { background: var(--turmeric); color: var(--on-accent); border-color: var(--turmeric); }
 input:not([type="checkbox"]), select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
 label { display: block; }
 fieldset { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-#notice { margin: 0; padding: 10px 24px; background: var(--turmeric); color: #2a1208; }
+#notice { margin: 0; padding: 10px 24px; background: var(--turmeric); color: var(--on-accent); }
 #auth, #orders, #profile { max-width: 520px; margin: 24px auto; padding: 0 16px; }
 .lead { font-size: 1.4rem; line-height: 1.35; }
 .choice { display: flex; gap: 8px; margin-bottom: 16px; }
@@ -48,7 +51,7 @@ aside li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ticket { align-self: flex-start; width: min(100%, 420px); background: var(--paper); padding: 18px 18px 26px; border-top: 6px solid var(--turmeric);
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 100% repeat-x; font-variant-numeric: tabular-nums; }
 .ticket li, .ticket .total { border-bottom: 2px dashed var(--line); padding: 6px 0; margin: 0; }
-.confirm { width: 100%; color: #2a1208; background: var(--turmeric); border-color: var(--turmeric); font-weight: 700; padding: 10px; }
+.confirm { width: 100%; color: var(--on-accent); background: var(--turmeric); border-color: var(--turmeric); font-weight: 700; padding: 10px; }
 article { background: var(--paper); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
 article h3 { color: var(--leaf); }
 @media (max-width: 760px) {
@@ -64,7 +67,7 @@ article h3 { color: var(--leaf); }
 .food h3 { color: var(--ink); padding-top: 8px; line-height: 1.3; }
 .food p { font-size: 0.85rem; }
 .food .price { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; font-size: 1.1rem; }
-.add { color: #2a1208; background: var(--turmeric); border-color: var(--turmeric); font-weight: 700; }
+.add { color: var(--on-accent); background: var(--turmeric); border-color: var(--turmeric); font-weight: 700; }
 /* The veg and non-veg marks used on Indian food */
 .mark { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border: 2px solid var(--leaf); background: radial-gradient(circle, var(--leaf) 0 3px, transparent 4px); }
 .mark.nonveg { border-color: var(--chili); background-image: radial-gradient(circle, var(--chili) 0 3px, transparent 4px); }
@@ -94,14 +97,14 @@ article h3 { color: var(--leaf); }
 .food:hover { transform: translateY(-4px); box-shadow: 0 10px 24px #0008; }
 @keyframes serve { from { opacity: 0; transform: translateY(18px) scale(0.96); } }
 /* The entrance: doors, then the covered dish */
-.entrance { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; overflow: hidden; cursor: pointer; perspective: 1400px; background: radial-gradient(circle, #6b3214, #170c08 70%); animation: leave 0.5s 3.7s forwards; }
+.entrance { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; overflow: hidden; cursor: pointer; perspective: 1400px; background: radial-gradient(circle, var(--glow), var(--ground) 70%); animation: leave 0.5s 3.7s forwards; }
 .door { position: absolute; top: 0; bottom: 0; width: 50%; background: repeating-linear-gradient(90deg, #6e3b1c 0 38px, #5d3017 38px 40px); border: 10px solid #3d1e0d; }
 .door::after { content: ""; position: absolute; top: 55%; width: 18px; height: 18px; border-radius: 50%; background: var(--turmeric); }
 .door.left { left: 0; transform-origin: left; animation: open-left 1.3s 0.6s ease-in-out forwards; }
 .door.right { right: 0; transform-origin: right; animation: open-right 1.3s 0.6s ease-in-out forwards; }
 .door.left::after { right: 18px; } .door.right::after { left: 18px; }
 .window { width: 90px; height: 90px; margin: 18vh auto 0; border-radius: 50%; border: 10px solid #c98a3a; background: #ffd98a; }
-.sign { position: absolute; top: 7vh; padding: 8px 22px; border-radius: 10px; background: var(--turmeric); color: #2a1208; font-size: 1.5rem; font-weight: 700; animation: leave 0.4s 0.7s forwards; }
+.sign { position: absolute; top: 7vh; padding: 8px 22px; border-radius: 10px; background: var(--turmeric); color: var(--on-accent); font-size: 1.5rem; font-weight: 700; animation: leave 0.4s 0.7s forwards; }
 .dish { display: grid; justify-items: center; text-align: center; padding: 16px; }
 .chef { font-size: 72px; line-height: 1; animation: bow 0.6s 1.9s ease-in-out; }
 .plate { position: relative; width: 240px; height: 200px; margin-top: 12px; border-bottom: 14px solid #d9dde2; border-radius: 0 0 50% 50% / 0 0 14px 14px; }
@@ -118,7 +121,7 @@ article h3 { color: var(--leaf); }
 
 /* The chat */
 #log .message { animation: pop 0.45s cubic-bezier(.2,1.6,.4,1) backwards; }
-.message.user { background: linear-gradient(120deg, #c4342a, #e8742a); border-bottom-right-radius: 3px; box-shadow: 0 6px 18px #c4342a55; }
+.message.user { background: linear-gradient(120deg, var(--chili), var(--chili2)); border-bottom-right-radius: 3px; box-shadow: 0 6px 18px #0006; }
 #log .message.genie { position: relative; margin-left: 48px; border: 1px solid var(--line); border-top-left-radius: 3px; }
 .message.genie::before { content: "🧞"; position: absolute; left: -46px; top: 0; font-size: 30px; line-height: 1.2; animation: float 2.5s ease-in-out infinite; }
 #log .message.waiting { opacity: 1; display: flex; gap: 10px; align-items: center; }
@@ -135,7 +138,7 @@ article h3 { color: var(--leaf); }
 .ideas button:nth-child(2) { animation-delay: 0.1s; } .ideas button:nth-child(3) { animation-delay: 0.2s; } .ideas button:nth-child(4) { animation-delay: 0.3s; }
 #ask input { border-radius: 24px; border: 2px solid var(--turmeric); padding: 11px 18px; }
 #ask input:focus { box-shadow: 0 0 22px #ffb81c77; }
-#ask .primary { border-radius: 24px; padding: 8px 22px; background: linear-gradient(120deg, #c4342a, #e8742a); }
+#ask .primary { border-radius: 24px; padding: 8px 22px; background: linear-gradient(120deg, var(--chili), var(--chili2)); }
 .food img { animation: float 3s ease-in-out infinite; }
 .food:hover { transform: translateY(-8px) rotate(-1.5deg) scale(1.03); box-shadow: 0 0 28px #ffb81c55; border-color: var(--turmeric); }
 .add:active { transform: scale(0.85); }
@@ -150,9 +153,9 @@ aside { border: 1px solid var(--line); }
 .saved { display: flex; justify-content: space-between; color: var(--leaf); font-weight: 700; margin: 8px 0 0; }
 .luck { width: 100%; margin: 4px 0; padding: 10px; border: 2px dashed var(--turmeric); border-radius: 12px; font-weight: 700; animation: wiggle 2.5s ease-in-out infinite; }
 /* The coupon game */
-.game { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; background: #0c0604e6; }
+.game { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; background: #000d; }
 .prize { width: min(92vw, 380px); display: grid; justify-items: center; gap: 10px; padding: 20px; border: 2px solid var(--turmeric); border-radius: 18px; background: var(--paper); text-align: center; animation: pop 0.5s cubic-bezier(.2,1.6,.4,1); }
-.stage { position: relative; width: 320px; max-width: 100%; height: 180px; overflow: hidden; border-radius: 12px; background: #120906; }
+.stage { position: relative; width: 320px; max-width: 100%; height: 180px; overflow: hidden; border-radius: 12px; background: var(--ground); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .offer { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 12px; font-size: 1.8rem; font-weight: 800; color: #ffd36b; }
 .note { margin: 0; min-height: 1.5em; }
@@ -167,7 +170,7 @@ aside { border: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 
 /* The feast: the tummy at the dining table */
-.feast { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 20px; overflow: hidden; cursor: pointer; background: radial-gradient(circle at 50% 45%, #6b3214, #120805 70%); animation: pop 0.4s ease-out, leave 0.5s 5s forwards; }
+.feast { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 20px; overflow: hidden; cursor: pointer; background: radial-gradient(circle at 50% 45%, var(--glow), var(--ground) 70%); animation: pop 0.4s ease-out, leave 0.5s 5s forwards; }
 .caption { font-size: 1.3rem; font-weight: 700; text-align: center; padding: 0 16px; }
 .yum { font-size: 2.4rem; color: var(--turmeric); animation: pop 0.6s 3s cubic-bezier(.2,1.8,.4,1) backwards; }
 .dining { position: relative; width: min(92vw, 420px); height: 330px; }
@@ -226,3 +229,12 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 @keyframes rub { from { transform: translate(-60px, 0) rotate(0) translate(34px) rotate(0); } to { transform: translate(-60px, 0) rotate(360deg) translate(34px) rotate(-360deg); } }
 @keyframes jiggle { 50% { transform: scale(1.06, 0.94) rotate(-3deg); } }
 @keyframes out { 0% { opacity: 0; transform: translateY(40px) scale(0.05, 0.3) rotate(-30deg); } 30% { opacity: 1; } 100% { opacity: 1; transform: translateY(-130px) scale(1.25) rotate(0); } }
+
+/* The second yes: slide the spoon to the tummy */
+.slide { display: grid; gap: 8px; text-align: center; font-weight: 700; animation: pop 0.5s cubic-bezier(.2,1.6,.4,1); }
+.track { display: flex; align-items: center; gap: 10px; }
+.track input[type="range"] { flex: 1; appearance: none; height: 44px; border-radius: 24px; border: 2px solid var(--turmeric); background: linear-gradient(90deg, var(--chili), var(--chili2)); cursor: grab; }
+.track input::-webkit-slider-thumb { appearance: none; width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--paper) url("food/plate.svg") center / cover; box-shadow: 0 0 14px var(--turmeric); }
+.track input::-moz-range-thumb { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--paper) url("food/plate.svg") center / cover; }
+.track img { width: 56px; transition: scale 0.1s; }
+.theme { font-size: 1.1rem; }
