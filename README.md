@@ -13,7 +13,7 @@ How the chat stays safe, all in code:
 - Text from the model and the dataset is shown as plain text, never as HTML.
 - 10 chat requests a minute per user (`CHAT_RATE_LIMIT`). The Groq key stays on the server.
 
-The model is [Groq](https://console.groq.com)'s free plan. The server tries `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then `qwen/qwen3.8-27b` (change with `GROQ_MODELS`, comma separated), because each has its own small limit (about 100 requests a day). To use another provider, replace `src/agent/model.ts`.
+The model is [Groq](https://console.groq.com)'s free plan. The server tries `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`, then `qwen/qwen3.8-27b` (change with `GROQ_MODELS`, comma separated), because each has its own small limit (about 100 requests a day). With `GEMINI_API_KEY` also set ([free key](https://aistudio.google.com/apikey)), Google's `gemini-3.5-flash-lite` and then `gemini-3.1-flash-lite` answer when Groq cannot (change with `GEMINI_MODELS`). On Google's free tier, what is sent (the chat, city, diet and allergies) may be used to improve Google's products. To use another provider, replace `src/agent/model.ts`.
 
 Each chat answer ends with a `done` event holding the models used, tokens, time taken and tool calls, for evaluation.
 
@@ -116,7 +116,7 @@ In two of these (30 and 34) the model typed a bill in the chat instead of using 
 
 1. Sign in to Render with GitHub.
 2. Choose **New**, then **Blueprint**, and pick this repository. `render.yaml` sets the region (Singapore), build, start and health check.
-3. When asked, paste the Neon connection string as `DATABASE_URL` and your Groq key as `GROQ_API_KEY`. Render makes `TOKEN_SECRET` itself. For a service that already exists, add `GROQ_API_KEY` on its **Environment** page.
+3. When asked, paste the Neon connection string as `DATABASE_URL` your Groq key as `GROQ_API_KEY` and, if you have one, a Gemini key as `GEMINI_API_KEY`. Render makes `TOKEN_SECRET` itself. For a service that already exists, add `GROQ_API_KEY` on its **Environment** page.
 4. Apply, wait for the deploy to finish, then open `https://twiggy-genie-1tqt.onrender.com/health`. It shows `{"status":"ok",...}`.
 
 On the free plan the service sleeps after 15 minutes without traffic, and the next request takes up to a minute.

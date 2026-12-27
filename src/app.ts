@@ -1,7 +1,7 @@
 // Builds the Express app without starting it, so tests can start it on any free port.
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { groqModel, type Model } from "./agent/model.js";
+import { chatModel, type Model } from "./agent/model.js";
 import { chatRoutes } from "./agent/routes.js";
 import { authRoutes } from "./auth/routes.js";
 import { commerceRoutes } from "./commerce/routes.js";
@@ -10,7 +10,7 @@ import { errorHandler, sendError } from "./errors.js";
 import { mcpRoute } from "./mcp/server.js";
 
 // Tests pass a fake model, so they never call the real one.
-export function createApp({ model = groqModel() }: { model?: Model | null } = {}) {
+export function createApp({ model = chatModel() }: { model?: Model | null } = {}) {
   const app = express();
   // Behind a hosting proxy, req.ip is the proxy's address. This many proxies are trusted to pass on the
   // real one, which the rate limits use. Leave it unset on your own machine.
