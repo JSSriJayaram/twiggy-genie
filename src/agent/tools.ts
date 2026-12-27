@@ -9,9 +9,10 @@ import type { ToolSpec } from "./model.js";
 
 export type Bill = Awaited<ReturnType<typeof previewOrder>>;
 
-type Tool = { description: string; input: z.ZodType; run: (userId: string, args: any) => Promise<unknown> };
+type Tool = { description: string; input: z.ZodType; run: (userId: string, args: any, food?: Food) => Promise<unknown> };
+type Food = "veg" | "nonveg"; // the website's switch
 
-const tool = <T extends z.ZodType>(description: string, input: T, run: (userId: string, args: z.output<T>) => Promise<unknown>): Tool => ({
+const tool = <T extends z.ZodType>(description: string, input: T, run: (userId: string, args: z.output<T>, food?: Food) => Promise<unknown>): Tool => ({
   description,
   input,
   run,
@@ -39,22 +40,19 @@ export const TOOLS: Record<string, Tool> = {
   search_dishes: tool(
     "Restaurants and dishes near the user that fit their diet and allergies. All filters are optional.",
     searchFilters,
-    async (userId, filters) => {
+    async (userId, filters, food) => {
+      const wanted = food === "veg" ? { ...filters, veg: true } : filters;
+      const { restaurants } = await searchRestaurants(userId, wanted, new Date(), food === "nonveg");
       // Closed places cannot be ordered from, so the model does not see them. Open ones come first in the search.
-      const openFor = async (f: typeof filters) => (await searchRestaurants(userId, f)).restaurants.filter((r) => r.is_open).slice(0, 4);
-      let open = await openFor(filters);
-      // Words like "dinner" or "jain" are in no name, so search again without the word and say so.
-      const dropped = !open.length && filters.query !== undefined;
-      if (dropped) open = await openFor({ ...filters, query: undefined });
+      const open = restaurants.filter((r) => r.is_open).slice(0, 4);
       return {
         ...(!open.length && { note: "Nothing open matches. Try fewer filters, or tell the user these places are closed now." }),
-        ...(dropped && open.length && { note: `No name contains "${filters.query}". These fit the other filters and the user's diet and allergies. Choose what fits the request; if it is not what was asked for, say so.` }),
         restaurants: open.map((r) => ({
           id: r.id,
           name: r.name,
           cuisine: r.cuisine,
           rating: r.rating,
-          dishes: r.dishes.slice(0, 3).map((d) => ({ id: d.id, name: d.name, price: d.price, spice: d.spice_level, eta: d.eta_minutes })),
+          dishes: r.dishes.slice(0, 3).map((d) => ({ id: d.id, name: d.name, price: d.price, veg: d.veg_type, spice: d.spice_level, eta: d.eta_minutes })),
         })),
       };
     },
@@ -65,7 +63,7 @@ export const TOOLS: Record<string, Tool> = {
     return {
       open: menu.is_open,
       hidden_count: menu.hidden_count,
-      dishes: menu.dishes.map((d) => ({ id: d.id, name: d.name, price: d.price, spice: d.spice_level })),
+      dishes: menu.dishes.map((d) => ({ id: d.id, name: d.name, price: d.price, veg: d.veg_type, spice: d.spice_level, eta: d.eta_minutes })),
     };
   }),
   view_cart: tool("The cart and its total.", none, (userId) => shortCart(userId)),

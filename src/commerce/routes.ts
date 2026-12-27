@@ -4,6 +4,7 @@ import { requireAuth } from "../auth/middleware.js";
 import { sendError } from "../errors.js";
 import { addExtraAllergens, addItem, addItemSchema, CartError, clearCart, extraAllergySchema, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
 import { cancelOrder, getOrder, listOrders, placeOrder, placeOrderSchema, previewOrder } from "./orders.js";
+import { grab, spin } from "./offers.js";
 import { getMenu, searchFilters, searchRestaurants } from "./catalog.js";
 
 // Values in a URL are always text, so turn them into the types searchFilters expects.
@@ -98,6 +99,17 @@ export function commerceRoutes() {
       return setQuantity(userId, req.params.dish_id!, body.data.quantity);
     }),
   );
+
+  router.post("/offers/spin", requireAuth, (_req, res) => {
+    const offer = spin(res.locals.userId);
+    if (!offer) return sendError(res, 409, "NO_TRIES_LEFT", "No tries left for this order");
+    res.json(offer);
+  });
+  router.post("/offers/grab", requireAuth, (_req, res) => {
+    const won = grab(res.locals.userId);
+    if (!won) return sendError(res, 409, "OFFER_CLOSED", "Too late, that offer has closed");
+    res.json(won);
+  });
 
   router.post("/orders/preview", requireAuth, userRoute(null, (userId) => previewOrder(userId)));
   router.get("/orders", requireAuth, userRoute("orders" as const, (userId) => listOrders(userId)));

@@ -1,3 +1,4 @@
+import { burst, couponGame, entrance, feast, fly } from "./fx.js";
 // The web app. All text from the model or the dataset is added with textContent, never as HTML.
 const $ = (selector, root = document) => root.querySelector(selector);
 let token = sessionStorage.getItem("token");
@@ -24,7 +25,7 @@ async function request(method, path, body) {
   if (response.ok) return response;
   if (response.status === 401 && token) signOut();
   const data = await response.json().catch(() => null);
-  throw new Error(data?.error?.message ?? "The server did not answer. Try again");
+  throw Object.assign(new Error(data?.error?.message ?? "The server did not answer. Try again"), { code: data?.error?.code });
 }
 const api = async (method, path, body) => {
   const response = await request(method, path, body);
@@ -53,11 +54,14 @@ function signIn(newToken) {
   token = newToken;
   sessionStorage.setItem("token", token);
   show("chat");
+  entrance();
 }
 function signOut() {
   token = null;
   sessionStorage.removeItem("token");
-  $("#log").replaceChildren();
+  sessionStorage.removeItem("genie");
+  for (const form of document.querySelectorAll("#auth form")) form.reset();
+  welcome();
   show("auth");
 }
 
@@ -91,8 +95,159 @@ function bubble(who, text = "") {
 
 let lastConfirm; // the button of the newest bill
 
+// Which drawing fits a dish, guessed from its name. The first match wins.
+const DRAWINGS = [
+  ["drink", /lassi|shake|juice|coffee|tea|chai|soda|cooler|milk\b/i],
+  ["sweet", /custard|chikki|jamun|halwa|kheer|ice cream|cake|brownie|rasmalai|rasgulla|payasam|sweet(?! corn)|kulfi|pastry/i],
+  ["rice", /biryani|rice|pulao|khichdi|pongal/i],
+  ["noodles", /noodle|chow|hakka|pasta|maggi|ramen/i],
+  ["dosa", /dosa|uttapam|idli/i],
+  ["roll", /roll|wrap|frankie|burger|sandwich|shawarma/i],
+  ["bread", /naan|roti|paratha|kulcha|poori|puri|bread|pizza|chapati/i],
+  ["curry", /chicken|mutton|rogan|fish|prawn|egg|curry|masala|paneer|dal|gravy|sambar|korma|soup|manchurian|kofta|chole|rajma/i],
+];
+const drawingOf = (name) => DRAWINGS.find(([, words]) => words.test(name))?.[0] ?? "plate";
+const VEG = { veg: "Veg", egg: "Contains egg", nonveg: "Non-veg" };
+
+// Food cards. "Add" uses the same cart route as everywhere else, so every safety rule applies.
+const flip = (card) => card.animate([{ transform: "perspective(700px) rotateY(0)" }, { transform: "perspective(700px) rotateY(360deg)" }], { duration: 700, easing: "ease-in-out" });
+function foodCards({ dishes }) {
+  const cards = dishes.map((dish) => {
+    const add = el("button", { className: "add", textContent: "Add", ariaLabel: `Add ${dish.name}` });
+    // A refusal is shown on the card itself, where the user is looking.
+    const why = el("p", { className: "warn", role: "alert" });
+    const put = () => api("POST", "/cart/items", { dish_id: dish.id, quantity: 1 });
+    add.onclick = async () => {
+      why.textContent = "";
+      try {
+        await put().catch(async (error) => {
+          // A cart holds one restaurant. Emptying it is the user's choice.
+          const fresh = error.code === "CART_MIXED_RESTAURANTS" && window.confirm("Your cart has dishes from another restaurant. Empty it and add this one?");
+          if (!fresh) throw error;
+          await api("DELETE", "/cart");
+          await put();
+        });
+        add.textContent = "Added";
+        fly(add.closest(".food").querySelector("img"), $("#tummy"));
+        await loadCart();
+      } catch (error) {
+        why.textContent = error.message;
+      }
+    };
+    return el(
+      "article",
+      { className: `food ${dish.veg}` },
+      el("img", {
+        src: `food/${drawingOf(dish.name)}.svg`,
+        alt: "",
+        onclick: (event) => flip(event.target.closest(".food")),
+      }),
+      el("h3", {}, el("span", { className: `mark ${dish.veg}`, title: VEG[dish.veg], role: "img", ariaLabel: VEG[dish.veg] }), dish.name),
+      dish.at && el("p", { textContent: dish.at }),
+      el("p", { textContent: `${"🌶".repeat(dish.spice) || "Not spicy"}${dish.eta ? `  ${dish.eta} min` : ""}` }),
+      el("div", { className: "price" }, el("strong", { textContent: rupees(dish.price) }), add),
+      why,
+    );
+  });
+  const node = el("div", { className: "cards" }, ...cards);
+  $("#log").append(node);
+  node.scrollIntoView({ block: "end" });
+  return node;
+}
+
+// Dishes on a turning drum. Tapping one asks for it.
+function carousel() {
+  const dishes = [["rice", "Biryani"], ["dosa", "Dosa"], ["bread", "Paratha"], ["curry", "Paneer"], ["sweet", "Sweets"], ["noodles", "Noodles"], ["roll", "Kathi roll"]];
+  const faces = dishes.map(([picture, name], i) => {
+    const face = el(
+      "button",
+      {
+        onclick: () => {
+          $("#ask").elements.message.value = name;
+          $("#ask").requestSubmit();
+        },
+      },
+      el("img", { src: `food/${picture}.svg`, alt: "" }),
+      name,
+    );
+    face.style.transform = `rotateY(${(i * 360) / dishes.length}deg) translateZ(150px)`;
+    return face;
+  });
+  return el("div", { className: "carousel" }, el("div", { className: "drum" }, ...faces));
+}
+
+// Genie lives in the tummy: the chat opens only after a rub. Once per sign-in.
+const awake = () => Boolean(sessionStorage.getItem("genie"));
+function sleeping() {
+  const lamp = el(
+    "button",
+    { className: "call", ariaLabel: "Rub the tummy to call Genie" },
+    el("span", { className: "out", textContent: "🧞", ariaHidden: "true" }),
+    el("img", { src: "food/stomach.svg", alt: "" }),
+    el("span", { className: "hand", textContent: "✋", ariaHidden: "true" }),
+  );
+  const hint = el("h2", { textContent: "Rub my tummy to call Genie" });
+  lamp.onclick = () => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lamp.disabled = true;
+    lamp.classList.add("rubbing");
+    hint.textContent = "Ooh, that tickles…";
+    setTimeout(() => {
+      lamp.classList.add("summon");
+      hint.textContent = "Here comes your Genie!";
+    }, still ? 0 : 1500);
+    setTimeout(() => {
+      sessionStorage.setItem("genie", "awake");
+      welcome();
+      $("#ask").elements.message.focus();
+    }, still ? 0 : 3000);
+  };
+  $("#log").replaceChildren(el("div", { className: "welcome" }, lamp, hint));
+}
+
+// An empty chat invites a first message.
+function welcome() {
+  $("#chat").classList.toggle("asleep", !awake());
+  if (!awake()) return sleeping();
+  const ideas = [
+    ["🌶️", "Spicy dinner under 300"],
+    ["⚡", "Something quick to eat"],
+    ["🥞", "A crispy dosa"],
+    ["🍮", "Gulab jamun for dessert"],
+  ];
+  $("#log").replaceChildren(
+    el(
+      "div",
+      { className: "welcome" },
+      el("div", { className: "genie-big", textContent: "🧞", ariaHidden: "true" }),
+      el("h2", { textContent: "Your wish is my menu." }),
+      carousel(),
+      el("p", { textContent: "Tell me what you are craving, or tap one:" }),
+      el(
+        "div",
+        { className: "ideas" },
+        ...ideas.map(([icon, idea]) =>
+          el(
+            "button",
+            {
+              onclick: () => {
+                $("#ask").elements.message.value = idea;
+                $("#ask").requestSubmit();
+              },
+            },
+            el("span", { textContent: icon, ariaHidden: "true" }),
+            idea,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+let ordering = []; // the pictures of the dishes on the newest bill
 // The server keeps the confirmation id. The page only knows the preview number.
 function ticket(bill) {
+  ordering = bill.items.map((i) => `food/${drawingOf(i.name)}.svg`);
   for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
   const confirm = el("button", { className: "confirm", textContent: `Confirm order, ${rupees(bill.total)}` });
   lastConfirm = confirm;
@@ -107,6 +262,7 @@ function ticket(bill) {
     { className: "ticket" },
     el("h3", { textContent: "Order preview" }),
     el("ul", {}, ...bill.items.map((i) => el("li", {}, el("span", { textContent: `${i.quantity} × ${i.name}` }), el("span", { textContent: rupees(i.unit_price * i.quantity) })))),
+    bill.discount && el("p", { className: "saved" }, el("span", { textContent: `Coupon: ${bill.coupon}` }), el("span", { textContent: `−${rupees(bill.discount)}` })),
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(bill.total) })),
     el("p", { textContent: `Deliver to ${bill.delivery_address}, about ${bill.eta_minutes} minutes` }),
     bill.over_budget && el("p", { className: "warn", textContent: `This is ${rupees(bill.total - bill.budget)} over your usual budget of ${rupees(bill.budget)}.` }),
@@ -118,10 +274,24 @@ function ticket(bill) {
   node.scrollIntoView({ block: "end" });
 }
 
+// What each step of the assistant means in everyday words.
+const STEPS = {
+  search_dishes: "🔍 Searched the kitchens",
+  get_menu: "📖 Read the menu",
+  view_cart: "👀 Peeked into your tummy",
+  add_to_cart: "😋 Added to your tummy",
+  set_quantity: "🔢 Changed the quantity",
+  remove_from_cart: "🧹 Took a dish out",
+  clear_cart: "🧹 Emptied your tummy",
+  add_extra_allergy: "🛡️ Noted the allergy",
+  preview_order: "🧾 Wrote up your bill",
+  track_order: "🛵 Tracked your order",
+};
+
 function toolLine({ name, arguments: args, ok, error }) {
   const detail = typeof args === "string" ? args : JSON.stringify(args);
   $("#log").append(
-    el("details", { className: ok ? "tool" : "tool failed" }, el("summary", { textContent: ok ? name : `${name}: ${error}` }), el("code", { textContent: detail })),
+    el("details", { className: ok ? "tool" : "tool failed" }, el("summary", { textContent: ok ? (STEPS[name] ?? name) : `${STEPS[name] ?? name}: ${error}` }), el("code", { textContent: `${name} ${detail}` })),
   );
 }
 
@@ -131,8 +301,14 @@ async function send(path, body) {
   if (sending) return;
   sending = true;
   $("#ask .primary").disabled = true;
-  const thinking = bubble("genie waiting", "Genie is working");
+  const thinking = bubble("genie waiting");
+  const lines = ["Rubbing the lamp…", "Peeking into kitchens…", "Tasting the gravy…", "Counting your rupees…"];
+  const words = el("span", { textContent: lines[0] });
+  thinking.append(el("span", { className: "pan", textContent: "🍳", ariaHidden: "true" }), words);
+  let line = 0;
+  const cooking = setInterval(() => (words.textContent = lines[++line % lines.length]), 1400);
   let answer;
+  let cards; // one set of food cards per reply: a second search replaces the first
   const events = {
     text: ({ text }) => {
       answer ??= bubble("genie");
@@ -144,15 +320,20 @@ async function send(path, body) {
       answer = null;
       loadCart().catch(() => {});
     },
+    dishes: (data) => {
+      cards?.remove();
+      cards = foodCards(data);
+    },
     preview: ticket,
     order: () => {
+      feast(ordering);
       for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
     },
     error: ({ message }) => bubble("genie failed", message),
     done: (turn) => {
       // A second confirmation is needed: the same button must work a second time.
       if (turn.outcome === "second_confirmation") lastConfirm.disabled = false;
-      $("#log").append(el("p", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
+      (answer ?? $("#log")).append(el("span", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
     },
   };
   try {
@@ -174,21 +355,28 @@ async function send(path, body) {
     if (path === "/chat/confirm") lastConfirm.disabled = false;
   }
   thinking.remove();
+  clearInterval(cooking);
   sending = false;
   $("#ask .primary").disabled = false;
   attempt(loadCart);
 }
 
 // ---- Cart ----
+let eaten = 0; // dishes in the tummy last time, to know when to gulp
 async function loadCart() {
   const { cart } = await api("GET", "/cart");
+  const count = cart.items.reduce((sum, i) => sum + i.quantity, 0);
+  const tummy = $("#tummy");
+  tummy.style.scale = 1 + Math.min(count, 8) * 0.05; // a fuller tummy is a bigger tummy
+  if (count > eaten) tummy.animate([{ transform: "none" }, { transform: "scale(1.3, 0.8)" }, { transform: "scale(0.85, 1.2)" }, { transform: "none" }], { duration: 600, delay: 700 });
+  eaten = count;
   const change = (method, id, body) => () =>
     attempt(async () => {
       await api(method, `/cart/items/${id}`, body);
       await loadCart();
     });
   if (!cart.items.length) {
-    $("#cart").replaceChildren(el("p", { textContent: "Nothing yet. Ask Genie for something to eat." }));
+    $("#cart").replaceChildren(el("p", { textContent: "Empty and growling. Ask Genie for something to eat." }), budgetRow(cart.budget));
     return;
   }
   const review = el("button", { className: "primary", textContent: "Review order" });
@@ -216,10 +404,43 @@ async function loadCart() {
         ),
       ),
     ),
+    cart.discount ? el("p", { className: "saved" }, el("span", { textContent: `Coupon: ${cart.coupon}` }), el("span", { textContent: `−${rupees(cart.discount)}` })) : "",
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
-    cart.over_budget && el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }),
+    cart.tries_left ? luckButton(cart.tries_left) : "",
+    cart.over_budget ? el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }) : "",
+    budgetRow(cart.budget),
     review,
   );
+}
+
+function luckButton(tries) {
+  const button = el("button", { className: "luck", textContent: `🎁 Try your luck (${tries} ${tries === 1 ? "try" : "tries"} left)` });
+  button.onclick = () =>
+    couponGame({
+      spin: () => api("POST", "/offers/spin"),
+      grab: () => api("POST", "/offers/grab"),
+      closed: () => {
+        // An open bill has the old total, so it can no longer be confirmed.
+        for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+        attempt(loadCart);
+      },
+    });
+  return button;
+}
+
+// The saved budget, changed by the user's own click. The AI has no tool for this.
+function budgetRow(budget) {
+  const input = el("input", { type: "number", min: 1, max: 1000000, value: budget ?? "", ariaLabel: "Budget per order in rupees", placeholder: "No limit" });
+  const form = el("form", { className: "budget" }, el("label", { textContent: "Budget per order ₹" }), input, el("button", { textContent: "Save" }));
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    attempt(async () => {
+      await api("PUT", "/me", { default_budget: input.value ? Number(input.value) : null });
+      await loadCart();
+      $("#cart").append(el("p", { role: "status", textContent: "Budget saved." }));
+    });
+  };
+  return form;
 }
 
 // ---- Orders ----
@@ -285,13 +506,36 @@ $("#ask").onsubmit = (event) => {
   const message = input.value.trim();
   if (!message || sending) return;
   input.value = "";
+  $(".welcome")?.remove();
   bubble("user", message);
-  send("/chat", { message });
+  send("/chat", { message, ...(food && { food }) });
 };
+// Veg or Non-veg: off by default, press again to switch off.
+let food = null;
+for (const button of document.querySelectorAll("[data-food]")) {
+  button.onclick = () =>
+    attempt(async () => {
+      const next = food === button.dataset.food ? null : button.dataset.food;
+      // Non-veg food is blocked for other diets, so it needs the profile changed. That is the user's call.
+      if (next === "nonveg") {
+        const me = await api("GET", "/me");
+        if (me.diet !== "nonveg") {
+          if (!window.confirm("Your profile does not allow non-veg food. Change your diet to Non-vegetarian?")) return;
+          await api("PUT", "/me", { diet: "nonveg" });
+          await loadCart();
+        }
+      }
+      food = next;
+      for (const other of document.querySelectorAll("[data-food]")) other.ariaPressed = String(other.dataset.food === food);
+      if (food) $("#log").dataset.food = food;
+      else delete $("#log").dataset.food;
+    });
+}
 $("#new-chat").onclick = () =>
   attempt(async () => {
     await api("DELETE", "/chat");
-    $("#log").replaceChildren();
+    welcome();
   });
 
+welcome();
 show(token ? "chat" : "auth");

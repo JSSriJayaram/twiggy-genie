@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twiggy Genie</title>
+  <link rel="icon" href="food/curry.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" type="module"></script>
 </head>
 <body>
+  <canvas id="sky" aria-hidden="true"></canvas>
   <header>
-    <h1>Twiggy Genie</h1>
+    <h1><span class="lamp" aria-hidden="true">🧞</span>Twiggy Genie</h1>
     <nav hidden>
       <button data-view="chat">Chat</button>
       <button data-view="orders">Orders</button>
@@ -21,6 +23,7 @@
   <p id="notice" role="alert" hidden></p>
 
   <section id="auth" hidden>
+    <canvas id="name" width="520" height="140" role="img" aria-label="Twiggy Genie"></canvas>
     <p class="lead">Say what you feel like eating. Genie fills the cart, you approve the bill.</p>
     <div class="choice">
       <button id="show-login" aria-pressed="true">Log in</button>
@@ -44,13 +47,17 @@
     <div class="talk">
       <div id="log" aria-live="polite"></div>
       <form id="ask">
+        <div class="food-switch" role="group" aria-label="Show only">
+          <button type="button" data-food="veg" aria-pressed="false"><span class="mark veg"></span>Veg</button>
+          <button type="button" data-food="nonveg" aria-pressed="false"><span class="mark nonveg"></span>Non-veg</button>
+        </div>
         <input name="message" maxlength="500" placeholder="Spicy veg dinner under 300" aria-label="Message to Genie" autocomplete="off" required>
         <button class="primary">Send</button>
         <button type="button" id="new-chat" class="quiet">New chat</button>
       </form>
     </div>
     <aside>
-      <h2>Your cart</h2>
+      <div class="tummy-head"><img id="tummy" src="food/stomach.svg" alt=""><h2>Your tummy</h2></div>
       <div id="cart"></div>
     </aside>
   </main>

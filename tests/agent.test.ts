@@ -152,14 +152,6 @@ test("restaurant descriptions never reach the model", async () => {
   assert.ok(seen[1]!.includes("restaurants"));
 });
 
-test("a search word that is in no name is dropped, and the model is told", async () => {
-  const token = await shopper();
-  seen = [];
-  script = [[["search_dishes", { query: "zzdinner" }]], "Here."];
-  await chat(token, { message: "dinner" });
-  assert.ok(seen[1]!.includes("No name contains") && seen[1]!.includes("dishes"));
-});
-
 test("the Confirm button needs the current preview, and a high total needs two presses", async () => {
   const token = await shopper();
   const bill = (await orderDish(token, 100)).get("preview");
