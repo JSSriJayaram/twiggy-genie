@@ -61,7 +61,8 @@ export function couponOn(userId: string, total: number, people = 1) {
   const off = (won && total > 0 ? won.off(total) : 0) + group;
   return {
     coupon: [won?.label, group ? "Big Plate 5% off" : null].filter(Boolean).join(" + ") || null,
-    discount: Math.min(off, total),
+    // Never the whole bill: an order of ₹0 cannot be stored.
+    discount: Math.max(0, Math.min(off, total - 1)),
     tries_left: won ? 0 : MAX_TRIES - tries,
   };
 }

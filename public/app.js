@@ -259,9 +259,16 @@ function askAgain() {
     el("div", { className: "track" }, input, tummy),
   );
   const number = lastPreview;
-  input.oninput = () => (tummy.style.scale = 1 + input.value / 250);
+  // A tap near the end jumps the slider there, so a slide only counts if it began near the start.
+  let start = null;
+  input.oninput = () => {
+    start ??= Number(input.value);
+    tummy.style.scale = 1 + input.value / 250;
+  };
   input.onchange = () => {
-    if (sending || input.value < 95) {
+    const slid = start !== null && start <= 30 && input.value >= 95;
+    start = null;
+    if (sending || !slid) {
       input.value = 0; // let go too early: the plate slides back
       tummy.style.scale = 1;
       return;

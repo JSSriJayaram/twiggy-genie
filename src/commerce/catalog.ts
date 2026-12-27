@@ -50,15 +50,14 @@ export async function loadEater(userId: string, db: Pick<typeof pool, "query"> =
   const hasPoint = user.lat !== null && user.lng !== null;
   const eater: User = { ...user, ...(hasPoint ? {} : centre), eating: [], premium: false };
 
-  // A group order: everyone chosen counts, and the user only if "me" is among them.
+  // A group order: everyone chosen counts. The account owner's own diet and allergies always apply too.
   const family = await viewFamily(userId, db);
   eater.premium = family.premium;
   const others = family.members.filter((m) => family.eaters?.includes(m.id));
   if (others.length) {
     const me = family.eaters!.includes("me");
-    eater.diets = [...(me ? [user.diet] : []), ...others.map((m) => m.diet)];
-    const own = me ? user.allergens : user.extra_allergens;
-    eater.allergens = [...new Set([...own, ...others.flatMap((m) => m.allergens)])];
+    eater.diets = [user.diet, ...others.map((m) => m.diet)];
+    eater.allergens = [...new Set([...user.allergens, ...others.flatMap((m) => m.allergens)])];
     eater.eating = [...(me ? ["me"] : []), ...others.map((m) => m.name)];
   }
   return eater;
