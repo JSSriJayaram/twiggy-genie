@@ -8,21 +8,6 @@ Food ordering that an AI can use safely. A web chat (Genie), a REST API (`/api`)
 
 The web chat's agent calls the shop's functions directly; only outside AI apps go through MCP. More in [ARCHITECTURE.md](ARCHITECTURE.md). The diagram can be edited from [docs/architecture.drawio](docs/architecture.drawio).
 
-## Feature status
-
-| Feature | Status |
-| --- | --- |
-| Sign up, log in, profile | Done |
-| Commerce API, order tracking and cancel | Done |
-| MCP server at `/mcp` | Done |
-| Web agent with preview and confirm | Done; calls the order functions directly, not through MCP |
-| Diet, allergy and high-value checks | Done |
-| Eval script | Done; results not re-measured on the latest code |
-| Group ordering from saved family profiles | Done; no shared invite link |
-| Voice, Hinglish, time or weather suggestions | Not built |
-
-Test logins: there is no shared password. Get a fresh test user's token as shown under "Get a test token", or sign up on the live site. Settings are listed in [.env.example](.env.example).
-
 ## Features
 
 - **Order by chat.** Sign up and tell Genie what you want to eat. It searches and shows dishes as cards, fills the cart when you ask, and shows the bill. Nothing is ordered until you press **Confirm** or reply "yes" as your very next message. Rub the tummy to call Genie, then type.
