@@ -1,5 +1,11 @@
 # Twiggy Genie
 
+> **9 PM.** Your stomach is louder than your thoughts. 🍛 **Rub the tummy, make a wish:** *"spicy veg dinner under 300."*
+>
+> Genie raids the kitchens, fills your plate, **guards your allergies like mom**, and **orders nothing till you say yes**. Family hungry too? Bring out **The Big Plate!**
+>
+> Under the lid: **TypeScript, Postgres and MCP**, so **your own AI can order too**. Next course: nutrition facts and delivery partners.
+
 Food ordering that an AI can use safely. A web chat (Genie), a REST API (`/api`) and an MCP server (`/mcp`) share one set of rules: diet, allergies, opening hours, one restaurant per cart, and a preview that must happen before an order.
 
 **Live:** https://twiggy-genie-1tqt.onrender.com
