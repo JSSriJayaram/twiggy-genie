@@ -14,8 +14,10 @@
     <h1><span class="lamp" aria-hidden="true">🧞</span>Twiggy Genie</h1>
     <nav hidden>
       <button data-view="chat">Chat</button>
+      <button data-view="dawat">🍽️ The Big Plate</button>
       <button data-view="orders">Orders</button>
       <button data-view="profile">Profile</button>
+      <button id="theme" class="theme" title="Change colours" aria-label="Change colours">🎨</button>
       <button id="logout" class="quiet">Log out</button>
     </nav>
   </header>
@@ -61,6 +63,35 @@
       <div id="cart"></div>
     </aside>
   </main>
+
+  <section id="dawat" hidden>
+    <h2>The Big Plate</h2>
+    <p>Tap who is eating, then order. Every dish will be safe for all of them. 3 or more get <strong>5% off</strong>.</p>
+    <div id="tree"></div>
+    <button id="start-dawat" class="confirm" disabled>Tap someone in your tree to start</button>
+    <label class="premium"><input type="checkbox" id="premium"> Premium Plate (demo, no payment): bigger coupons for your group</label>
+    <form id="member">
+      <h3>Add family or a friend</h3>
+      <label>Name <input name="name" required maxlength="40"></label>
+      <label>Relation
+        <select name="relation"><option value="parent">Parent</option><option value="partner">Partner</option><option value="sibling">Brother or sister</option><option value="child">Child</option><option value="friend">Friend</option></select>
+      </label>
+      <label>Diet
+        <select name="diet"><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option><option value="eggetarian">Eggetarian</option><option value="jain">Jain</option></select>
+      </label>
+      <fieldset>
+        <legend>Allergies</legend>
+          <label><input type="checkbox" name="allergens" value="dairy"> Dairy</label>
+          <label><input type="checkbox" name="allergens" value="gluten"> Gluten</label>
+          <label><input type="checkbox" name="allergens" value="soy"> Soy</label>
+          <label><input type="checkbox" name="allergens" value="peanut"> Peanut</label>
+          <label><input type="checkbox" name="allergens" value="tree_nut"> Tree nut</label>
+          <label><input type="checkbox" name="allergens" value="egg"> Egg</label>
+          <label><input type="checkbox" name="allergens" value="shellfish"> Shellfish</label>
+      </fieldset>
+      <button class="primary">Add to the tree</button>
+    </form>
+  </section>
 
   <section id="orders" hidden>
     <h2>Your last orders</h2>

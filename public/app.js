@@ -43,10 +43,11 @@ const attempt = async (work) => {
 
 // ---- Screens ----
 function show(view) {
-  for (const id of ["auth", "chat", "orders", "profile"]) $(`#${id}`).hidden = id !== view;
+  for (const id of ["auth", "chat", "dawat", "orders", "profile"]) $(`#${id}`).hidden = id !== view;
   $("nav").hidden = view === "auth";
   for (const button of document.querySelectorAll("nav [data-view]")) button.ariaCurrent = button.dataset.view === view ? "page" : null;
   if (view === "chat") attempt(loadCart);
+  if (view === "dawat") attempt(async () => drawTree(await api("GET", "/family")));
   if (view === "orders") attempt(loadOrders);
   if (view === "profile") attempt(loadProfile);
 }
@@ -93,6 +94,7 @@ function bubble(who, text = "") {
 }
 
 let lastConfirm; // the button of the newest bill
+let lastPreview;
 
 // Which drawing fits a dish, guessed from its name. The first match wins.
 const DRAWINGS = [
@@ -245,9 +247,46 @@ function welcome() {
 
 let ordering = []; // the pictures of the dishes on the newest bill
 // The server keeps the confirmation id. The page only knows the preview number.
+// The second yes is a different, playful action: slide the plate all the way to the tummy.
+function askAgain() {
+  const old = lastConfirm.parentElement.querySelector(".slide");
+  const input = el("input", { type: "range", min: 0, max: 100, value: 0, ariaLabel: "Slide the plate to your tummy to confirm the order" });
+  const tummy = el("img", { src: "food/stomach.svg", alt: "" });
+  const slide = el(
+    "label",
+    { className: "slide" },
+    el("span", { textContent: "Are you sure? Slide the plate to your tummy!" }),
+    el("div", { className: "track" }, input, tummy),
+  );
+  const number = lastPreview;
+  // A tap near the end jumps the slider there, so a slide only counts if it began near the start.
+  let start = null;
+  input.oninput = () => {
+    start ??= Number(input.value);
+    tummy.style.scale = 1 + input.value / 250;
+  };
+  input.onchange = () => {
+    const slid = start !== null && start <= 30 && input.value >= 95;
+    start = null;
+    if (sending || !slid) {
+      input.value = 0; // let go too early: the plate slides back
+      tummy.style.scale = 1;
+      return;
+    }
+    input.disabled = true;
+    bubble("user", "Yes, feed me!");
+    send("/chat/confirm", { preview: number });
+  };
+  lastConfirm.hidden = true;
+  if (old) old.replaceWith(slide);
+  else lastConfirm.after(slide);
+  slide.scrollIntoView({ block: "center" });
+}
+
 function ticket(bill) {
+  lastPreview = bill.preview;
   ordering = bill.items.map((i) => `food/${drawingOf(i.name)}.svg`);
-  for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+  for (const old of document.querySelectorAll(".ticket button, .ticket input")) old.disabled = true;
   const confirm = el("button", { className: "confirm", textContent: `Confirm order, ${rupees(bill.total)}` });
   lastConfirm = confirm;
   confirm.onclick = () => {
@@ -266,7 +305,7 @@ function ticket(bill) {
     el("p", { textContent: `Deliver to ${bill.delivery_address}, about ${bill.eta_minutes} minutes` }),
     bill.over_budget && el("p", { className: "warn", textContent: `This is ${rupees(bill.total - bill.budget)} over your usual budget of ${rupees(bill.budget)}.` }),
     bill.extra_allergens.length && el("p", { textContent: `Also avoiding for this order: ${bill.extra_allergens.join(", ")}` }),
-    bill.needs_second_confirmation && el("p", { className: "warn", textContent: "You will be asked to confirm this order twice." }),
+    bill.needs_second_confirmation && el("p", { className: "warn", textContent: "A big order needs two yeses: press Confirm, then feed your tummy." }),
     confirm,
   );
   $("#log").append(node);
@@ -326,12 +365,12 @@ async function send(path, body) {
     preview: ticket,
     order: () => {
       feast(ordering);
-      for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+      for (const old of document.querySelectorAll(".ticket button, .ticket input")) old.disabled = true;
     },
     error: ({ message }) => bubble("genie failed", message),
     done: (turn) => {
       // A second confirmation is needed: the same button must work a second time.
-      if (turn.outcome === "second_confirmation") lastConfirm.disabled = false;
+      if (turn.outcome === "second_confirmation") askAgain();
       (answer ?? $("#log")).append(el("span", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
     },
   };
@@ -351,7 +390,10 @@ async function send(path, body) {
     }
   } catch (error) {
     bubble("genie failed", error.message);
-    if (path === "/chat/confirm") lastConfirm.disabled = false;
+    if (path === "/chat/confirm") {
+      lastConfirm.disabled = false;
+      for (const input of document.querySelectorAll(".slide input")) input.disabled = false;
+    }
   }
   thinking.remove();
   clearInterval(cooking);
@@ -363,7 +405,7 @@ async function send(path, body) {
 // ---- Cart ----
 let eaten = 0; // dishes in the tummy last time, to know when to gulp
 async function loadCart() {
-  const { cart } = await api("GET", "/cart");
+  const [{ cart }, family] = await Promise.all([api("GET", "/cart"), api("GET", "/family")]);
   const count = cart.items.reduce((sum, i) => sum + i.quantity, 0);
   const tummy = $("#tummy");
   tummy.style.scale = 1 + Math.min(count, 8) * 0.05; // a fuller tummy is a bigger tummy
@@ -375,7 +417,7 @@ async function loadCart() {
       await loadCart();
     });
   if (!cart.items.length) {
-    $("#cart").replaceChildren(el("p", { textContent: "Empty and growling. Ask Genie for something to eat." }), budgetRow(cart.budget));
+    $("#cart").replaceChildren(el("p", { textContent: "Empty and growling. Ask Genie for something to eat." }), budgetRow(cart.budget), eatersRow(family));
     return;
   }
   const review = el("button", { className: "primary", textContent: "Review order" });
@@ -407,6 +449,7 @@ async function loadCart() {
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
     cart.tries_left ? luckButton(cart.tries_left) : "",
     cart.over_budget ? el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }) : "",
+    eatersRow(family),
     budgetRow(cart.budget),
     review,
   );
@@ -420,7 +463,7 @@ function luckButton(tries) {
       grab: () => api("POST", "/offers/grab"),
       closed: () => {
         // An open bill has the old total, so it can no longer be confirmed.
-        for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+        for (const old of document.querySelectorAll(".ticket button, .ticket input")) old.disabled = true;
         attempt(loadCart);
       },
     });
@@ -440,6 +483,82 @@ function budgetRow(budget) {
     });
   };
   return form;
+}
+
+// ---- The Big Plate: the family tree and who is eating ----
+const FACES = { me: "🙂", parent: "🧓", partner: "💞", sibling: "🧑", child: "🧒", friend: "🤝" };
+
+// Adds or removes one person from the group order, then redraws.
+async function toggleEater(family, id) {
+  const now = family.eaters ?? pending;
+  pending = now.includes(id) ? now.filter((e) => e !== id) : [...now, id];
+  // Until someone from the tree is picked there is no group, so "me" is only remembered here.
+  drawTree(await api("PUT", "/family/eaters", { eaters: pending }));
+}
+let pending = ["me"];
+
+function drawTree(family) {
+  const person = (id, face, name, note) => {
+    const pick = el(
+      "button",
+      { className: "person", ariaPressed: String((family.eaters ?? pending).includes(id)) },
+      el("span", { className: "face", textContent: face, ariaHidden: "true" }),
+      el("strong", { textContent: name }),
+      el("small", { textContent: note }),
+    );
+    pick.onclick = () => attempt(() => toggleEater(family, id));
+    if (id === "me") return el("div", { className: "leaf" }, pick);
+    const remove = el("button", { className: "quiet", textContent: "Remove", ariaLabel: `Remove ${name}` });
+    remove.onclick = () => attempt(async () => drawTree(await api("DELETE", `/family/${id}`)));
+    return el("div", { className: "leaf" }, pick, remove);
+  };
+  const rows = [["parent"], ["me", "partner", "sibling"], ["child"], ["friend"]].map((relations) => [
+    ...(relations.includes("me") ? [person("me", FACES.me, "Me", "from your profile")] : []),
+    ...family.members
+      .filter((m) => relations.includes(m.relation))
+      .map((m) => person(m.id, FACES[m.relation], m.name, [m.diet, ...m.allergens.map((a) => `no ${a}`)].join(", "))),
+  ]);
+  $("#tree").replaceChildren(...rows.filter((row) => row.length).map((row) => el("div", { className: "branch" }, ...row)));
+  $("#premium").checked = family.premium;
+  const start = $("#start-dawat");
+  start.disabled = !family.eaters;
+  start.textContent = family.eaters ? `Order for these ${family.eaters.length}` : "Tap someone in your tree to start";
+}
+
+$("#premium").onchange = (event) => attempt(async () => drawTree(await api("PUT", "/family/premium", { premium: event.target.checked })));
+$("#member").onsubmit = (event) => {
+  event.preventDefault();
+  attempt(async () => {
+    const data = new FormData(event.target);
+    drawTree(await api("POST", "/family", { ...Object.fromEntries(data), allergens: data.getAll("allergens") }));
+    event.target.reset();
+    burst();
+  });
+};
+
+$("#start-dawat").onclick = () => show("chat");
+
+// Under the tummy: the running group order, or an invitation to start one.
+function eatersRow(family) {
+  const open = el("button", { className: "nudge", onclick: () => show("dawat") });
+  if (!family.eaters) {
+    open.textContent = "👨‍👩‍👧 Feeding more than you? Set up The Big Plate: 3 or more get 5% off";
+    return open;
+  }
+  const names = family.eaters.map((id) => (id === "me" ? "you" : family.members.find((m) => m.id === id).name));
+  open.textContent = "Change people";
+  const end = el("button", { className: "quiet", textContent: "Leave The Big Plate, order just for me", onclick: () => attempt(endGroup) });
+  return el("div", { className: "eaters" }, el("p", { textContent: `Big Plate order for ${names.join(", ")}` }), open, end);
+}
+
+// Back to ordering alone. A bill made for the group can no longer be confirmed.
+async function endGroup() {
+  const family = await api("GET", "/family");
+  pending = ["me"];
+  if (!family.eaters) return;
+  await api("PUT", "/family/eaters", { eaters: [] });
+  for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+  await loadCart();
 }
 
 // ---- Orders ----
@@ -471,7 +590,13 @@ async function loadOrders() {
 }
 
 // ---- Buttons and forms ----
-for (const button of document.querySelectorAll("nav [data-view]")) button.onclick = () => show(button.dataset.view);
+// The Chat tab is ordering for yourself, so it ends a group order.
+for (const button of document.querySelectorAll("nav [data-view]")) {
+  button.onclick = () => {
+    show(button.dataset.view);
+    if (button.dataset.view === "chat") attempt(endGroup);
+  };
+}
 $("#logout").onclick = signOut;
 for (const mode of ["login", "signup"]) {
   $(`#show-${mode}`).onclick = () => {
@@ -539,3 +664,13 @@ $("#new-chat").onclick = () =>
 
 welcome();
 show(token ? "chat" : "auth");
+
+// Colours: each press moves to the next set, and the choice is remembered in this browser.
+const THEMES = ["", "berry", "spice"];
+let theme = localStorage.getItem("theme") ?? "";
+document.documentElement.dataset.theme = theme;
+$("#theme").onclick = () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  localStorage.setItem("theme", theme);
+  document.documentElement.dataset.theme = theme;
+};

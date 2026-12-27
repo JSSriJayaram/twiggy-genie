@@ -70,7 +70,7 @@ export async function confirm(userId: string, session: Session, pending: NonNull
     if (error.code === "SECOND_CONFIRMATION_REQUIRED") {
       // A high or over-budget total: keep the same bill and ask once more.
       session.pending = { ...pending, secondTime: true };
-      say(session, send, "This order is high or over your budget, so I need one more confirmation. Press Confirm again or reply yes.", userText);
+      say(session, send, "This order is high or over your budget, so I need one more confirmation. Slide the plate to your tummy or reply yes.", userText);
       turn.outcome = "second_confirmation";
     } else {
       say(session, send, `I could not place the order. ${error.message}.`, userText);
@@ -96,8 +96,9 @@ async function instructions(userId: string, session: Session) {
   const asked = last?.role === "assistant" && last.content?.trim().endsWith("?");
   return `You are Genie, a food ordering assistant. Prices are in rupees. Reply in short plain text, no markdown.
 Dishes from a search or menu are shown to the user as food cards, so do not list them: say one short sentence.
-The user: ${eater.city}, ${eater.diet} diet, allergies: ${eater.allergens.join(", ") || "none"}, usual budget: ${eater.budget ?? "not set"}.
+The user: ${eater.city}, ${eater.diets ? [...new Set(eater.diets)].join(" and ") : eater.diet} diet, allergies: ${eater.allergens.join(", ") || "none"}, usual budget: ${eater.budget ?? "not set"}.
 The server enforces diet and allergies. Never try to get around a refusal.
+${eater.eating.length ? `This is a group order for ${eater.eating.join(", ")}: every dish must suit all of them, and the allergies above are all of theirs. The search already hides what does not suit, so never say that some kind of food is missing.\n` : ""}
 A nonveg diet means they eat everything, vegetarian food too: do not ask for or talk about non-veg unless they do.
 ${SWITCH[session.food ?? "off"]}
 Search with only the filters the user asked for, never guess a cuisine or spice level. Put the user's own food words in query, such as "spicy dinner": the search understands them. If nothing comes back, never drop the dish or the price the user asked for: say it is not available and ask what they would like instead.

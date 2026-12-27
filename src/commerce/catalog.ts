@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { CITY_CENTRES } from "../auth/schemas.js";
 import { pool } from "../db/pool.js";
+import { viewFamily } from "./family.js";
 import { isSweet, searchDishes } from "./search.js";
 import { blockedReason, isOpen, travelMinutes, type Eater, type Point } from "./rules.js";
 
@@ -29,6 +30,8 @@ export type User = Eater & Point & {
   city: string;
   budget: number | null; // the saved default_budget, per order. null = none saved
   extra_allergens: string[]; // for this one order; already included in allergens
+  eating: string[]; // who a group order is for; empty for an order just for the user
+  premium: boolean;
 };
 
 /** The user's diet, allergies (including the extra ones on the cart), location and budget. */
@@ -45,7 +48,19 @@ export async function loadEater(userId: string, db: Pick<typeof pool, "query"> =
   if (!user) throw new Error("Unknown user");
   const centre = CITY_CENTRES[user.city as keyof typeof CITY_CENTRES];
   const hasPoint = user.lat !== null && user.lng !== null;
-  return { ...user, ...(hasPoint ? {} : centre) };
+  const eater: User = { ...user, ...(hasPoint ? {} : centre), eating: [], premium: false };
+
+  // A group order: everyone chosen counts. The account owner's own diet and allergies always apply too.
+  const family = await viewFamily(userId, db);
+  eater.premium = family.premium;
+  const others = family.members.filter((m) => family.eaters?.includes(m.id));
+  if (others.length) {
+    const me = family.eaters!.includes("me");
+    eater.diets = [user.diet, ...others.map((m) => m.diet)];
+    eater.allergens = [...new Set([...user.allergens, ...others.flatMap((m) => m.allergens)])];
+    eater.eating = [...(me ? ["me"] : []), ...others.map((m) => m.name)];
+  }
+  return eater;
 }
 
 export async function searchRestaurants(userId: string, filters: z.infer<typeof searchFilters>, now = new Date(), meatOnly = false) {

@@ -19,5 +19,5 @@ test("the third try is the last and is kept without grabbing", () => {
   assert.equal(spin("b", 0, () => 2)!.final, true);
   assert.equal(spin("b"), null);
   assert.equal(couponOn("b", 300).discount, 60);
-  assert.equal(couponOn("b", 30).discount, 30); // never below zero
+  assert.equal(couponOn("b", 30).discount, 29); // the bill never reaches zero
 });

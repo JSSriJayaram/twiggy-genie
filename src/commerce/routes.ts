@@ -4,7 +4,9 @@ import { requireAuth } from "../auth/middleware.js";
 import { sendError } from "../errors.js";
 import { addExtraAllergens, addItem, addItemSchema, CartError, clearCart, extraAllergySchema, removeItem, setQuantity, setQuantitySchema, viewCart } from "./cart.js";
 import { cancelOrder, getOrder, listOrders, placeOrder, placeOrderSchema, previewOrder } from "./orders.js";
-import { grab, spin } from "./offers.js";
+import { addMember, chooseEaters, eatersSchema, memberSchema, premiumSchema, removeMember, setPremium, viewFamily } from "./family.js";
+import { loadEater } from "./catalog.js";
+import { forfeitPremium, grab, spin } from "./offers.js";
 import { getMenu, searchFilters, searchRestaurants } from "./catalog.js";
 
 // Values in a URL are always text, so turn them into the types searchFilters expects.
@@ -100,11 +102,61 @@ export function commerceRoutes() {
     }),
   );
 
-  router.post("/offers/spin", requireAuth, (_req, res) => {
-    const offer = spin(res.locals.userId);
-    if (!offer) return sendError(res, 409, "NO_TRIES_LEFT", "No tries left for this order");
-    res.json(offer);
+  router.post("/offers/spin", requireAuth, async (_req, res, next) => {
+    try {
+      const eater = await loadEater(res.locals.userId);
+      const offer = spin(res.locals.userId, Date.now(), undefined, eater.premium && eater.eating.length >= 2);
+      if (!offer) return sendError(res, 409, "NO_TRIES_LEFT", "No tries left for this order");
+      res.json(offer);
+    } catch (error) {
+      next(error);
+    }
   });
+
+  // The Big Plate: the family tree and who the next order is for.
+  const bad = (res: Response, message: string) => void sendError(res, 400, "VALIDATION_FAILED", message);
+  const afterChange = async (userId: string) => {
+    const eater = await loadEater(userId);
+    if (!eater.premium || eater.eating.length < 2) forfeitPremium(userId);
+    return viewFamily(userId);
+  };
+  router.get("/family", requireAuth, userRoute(null, (userId) => viewFamily(userId)));
+  router.post(
+    "/family",
+    requireAuth,
+    userRoute(null, async (userId, req, res) => {
+      const body = memberSchema.safeParse(req.body);
+      if (!body.success) return bad(res, "Send a name, relation, diet and allergies");
+      return (await addMember(userId, body.data)) ?? bad(res, "Your family tree is full");
+    }),
+  );
+  router.delete(
+    "/family/:id",
+    requireAuth,
+    userRoute(null, async (userId, req) => {
+      await removeMember(userId, req.params.id!);
+      return afterChange(userId);
+    }),
+  );
+  router.put(
+    "/family/eaters",
+    requireAuth,
+    userRoute(null, async (userId, req, res) => {
+      const body = eatersSchema.safeParse(req.body);
+      if (!body.success || !(await chooseEaters(userId, body.data.eaters))) return bad(res, "Choose people from your family tree");
+      return afterChange(userId);
+    }),
+  );
+  router.put(
+    "/family/premium",
+    requireAuth,
+    userRoute(null, async (userId, req, res) => {
+      const body = premiumSchema.safeParse(req.body);
+      if (!body.success) return bad(res, "Send premium as true or false");
+      await setPremium(userId, body.data.premium);
+      return afterChange(userId);
+    }),
+  );
   router.post("/offers/grab", requireAuth, (_req, res) => {
     const won = grab(res.locals.userId);
     if (!won) return sendError(res, 409, "OFFER_CLOSED", "Too late, that offer has closed");

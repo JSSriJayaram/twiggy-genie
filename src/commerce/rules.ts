@@ -1,6 +1,7 @@
 // Safety rules and delivery time. Search, menu, cart and orders must all use these.
 
-export type Eater = { diet: string; allergens: string[] };
+// diets: set for a group order. A dish must then suit every one of them.
+export type Eater = { diet: string; diets?: string[]; allergens: string[] };
 export type DishLabels = { veg_type: string; jain_friendly: boolean; allergens: string[] };
 export type Hours = { is_open: boolean; opens_at: string; closes_at: string };
 export type Point = { lat: number; lng: number };
@@ -8,11 +9,12 @@ export type Point = { lat: number; lng: number };
 /** Why this user must not get this dish, or null if it is allowed. */
 export function blockedReason(dish: DishLabels, eater: Eater): "ALLERGEN_CONFLICT" | "DIET_CONFLICT" | null {
   if (dish.allergens.some((a) => eater.allergens.includes(a))) return "ALLERGEN_CONFLICT";
-  const allowed =
-    eater.diet === "nonveg" ||
-    (eater.diet === "veg" && dish.veg_type === "veg") ||
-    (eater.diet === "eggetarian" && dish.veg_type !== "nonveg") ||
-    (eater.diet === "jain" && dish.jain_friendly);
+  const suits = (diet: string) =>
+    diet === "nonveg" ||
+    (diet === "veg" && dish.veg_type === "veg") ||
+    (diet === "eggetarian" && dish.veg_type !== "nonveg") ||
+    (diet === "jain" && dish.jain_friendly);
+  const allowed = (eater.diets ?? [eater.diet]).every(suits);
   return allowed ? null : "DIET_CONFLICT"; // an unknown diet allows nothing
 }
 
