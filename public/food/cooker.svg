@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <style>
+    .steam { opacity: 0; animation: puff 1.4s ease-out infinite; }
+    .b { animation-delay: .25s; } .c { animation-delay: .5s; }
+    .whistle { animation: jiggle 1.4s ease-in-out infinite; transform-origin: 40px 30px; }
+    @keyframes puff { 15% { opacity: .95; } 100% { opacity: 0; transform: translateY(-14px); } }
+    @keyframes jiggle { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: translateY(-4px) rotate(-12deg); } 20% { transform: translateY(-2px) rotate(12deg); } }
+    @media (prefers-reduced-motion: reduce) { .steam, .whistle { animation: none; } .steam { opacity: .7; } }
+  </style>
+  <g fill="#fff">
+    <circle class="steam a" cx="31" cy="20" r="4"/>
+    <circle class="steam b" cx="41" cy="16" r="5.5"/>
+    <circle class="steam c" cx="51" cy="21" r="3.5"/>
+  </g>
+  <g class="whistle"><rect x="36" y="23" width="8" height="9" rx="2" fill="#2b2b2b"/><rect x="34" y="23" width="12" height="3" rx="1.5" fill="#e23b2e"/></g>
+  <path d="M15 42q25-18 50 0z" fill="#dfe4ea"/>
+  <rect x="12" y="41" width="56" height="6" rx="3" fill="#8d97a3"/>
+  <path d="M16 47h48v17q0 10-11 10H27q-11 0-11-10z" fill="#c3cad3"/>
+  <path d="M22 51v15q0 4 4 4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="0" y="43" width="16" height="6" rx="3" fill="#2b2b2b"/>
+  <rect x="64" y="43" width="16" height="6" rx="3" fill="#2b2b2b"/>
+</svg>

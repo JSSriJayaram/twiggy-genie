@@ -125,7 +125,7 @@ article h3 { color: var(--leaf); }
 #log .message.genie { position: relative; margin-left: 48px; border: 1px solid var(--line); border-top-left-radius: 3px; }
 .message.genie::before { content: "🧞"; position: absolute; left: -46px; top: 0; font-size: 30px; line-height: 1.2; animation: float 2.5s ease-in-out infinite; }
 #log .message.waiting { opacity: 1; display: flex; gap: 10px; align-items: center; }
-.pan { font-size: 1.5rem; animation: toss 0.7s ease-in-out infinite; }
+.cooker { width: 56px; height: 56px; }
 .meter { display: block; margin-top: 4px; font-size: 0.65rem; opacity: 0.45; }
 .tool { align-self: flex-start; margin-left: 48px; padding: 3px 12px; border: 1px dashed var(--turmeric); border-radius: 20px; animation: slide 0.4s ease-out backwards; }
 .tool summary { cursor: pointer; list-style: none; }
