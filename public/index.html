@@ -14,9 +14,10 @@
     <h1><span class="lamp" aria-hidden="true">🧞</span>Twiggy Genie</h1>
     <nav hidden>
       <button data-view="chat">Chat</button>
-      <button data-view="dawat">👨‍👩‍👧 Tummy Tribe</button>
+      <button data-view="dawat">🍽️ The Big Plate</button>
       <button data-view="orders">Orders</button>
       <button data-view="profile">Profile</button>
+      <button id="theme" class="theme" title="Change colours" aria-label="Change colours">🎨</button>
       <button id="logout" class="quiet">Log out</button>
     </nav>
   </header>
@@ -64,11 +65,11 @@
   </main>
 
   <section id="dawat" hidden>
-    <h2>Your Tummy Tribe</h2>
+    <h2>The Big Plate</h2>
     <p>Tap who is eating, then order. Every dish will be safe for all of them. 3 or more get <strong>5% off</strong>.</p>
     <div id="tree"></div>
     <button id="start-dawat" class="confirm" disabled>Tap someone in your tree to start</button>
-    <label class="premium"><input type="checkbox" id="premium"> Premium Tribe (demo, no payment): bigger coupons for your group</label>
+    <label class="premium"><input type="checkbox" id="premium"> Premium Plate (demo, no payment): bigger coupons for your group</label>
     <form id="member">
       <h3>Add family or a friend</h3>
       <label>Name <input name="name" required maxlength="40"></label>

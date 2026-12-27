@@ -70,7 +70,7 @@ export async function confirm(userId: string, session: Session, pending: NonNull
     if (error.code === "SECOND_CONFIRMATION_REQUIRED") {
       // A high or over-budget total: keep the same bill and ask once more.
       session.pending = { ...pending, secondTime: true };
-      say(session, send, "This order is high or over your budget, so I need one more confirmation. Press Confirm again or reply yes.", userText);
+      say(session, send, "This order is high or over your budget, so I need one more confirmation. Slide the plate to your tummy or reply yes.", userText);
       turn.outcome = "second_confirmation";
     } else {
       say(session, send, `I could not place the order. ${error.message}.`, userText);

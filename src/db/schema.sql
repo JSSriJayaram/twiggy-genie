@@ -121,7 +121,7 @@ create index if not exists orders_user_idx on orders (user_id, placed_at desc);
 create index if not exists order_items_order_idx on order_items (order_id);
 create index if not exists order_events_order_idx on order_events (order_id, at);
 
--- Tummy Tribe (group ordering): the people a user orders for, and who the next order is for.
+-- The Big Plate (group ordering): the people a user orders for, and who the next order is for.
 create table if not exists family_members (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references users(id) on delete cascade,

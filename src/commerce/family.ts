@@ -1,4 +1,4 @@
-// Tummy Tribe: group ordering. A user keeps a family tree and says who the next order is for.
+// The Big Plate: group ordering. A user keeps a family tree and says who the next order is for.
 // Every chosen person's diet and allergies are then enforced by loadEater, so search, menu,
 // cart, preview and place all obey them.
 import { z } from "zod";
