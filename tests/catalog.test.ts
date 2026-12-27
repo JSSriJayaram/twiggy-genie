@@ -102,6 +102,7 @@ test("a search understands dishes, courses and heat", () => {
   const dishes = (q: string) => searchDishes(rows, q).rows.map((r) => r.dish_name);
   assert.deepEqual(dishes("spicy dinner under 300"), ["Egg Biryani"]); // no sweets, no snacks
   assert.deepEqual(dishes("sweets"), ["Gulab Jamun"]);
+  assert.deepEqual(searchDishes([{ ...rows[0]!, dish_name: "Prawn Curry" }], "prawn curry").rows.length, 1);
   assert.deepEqual(dishes("sweets for two people"), ["Gulab Jamun"]); // filler words do not empty the result
   assert.deepEqual(dishes("pizza for two"), []); // a dish that is not there stays not found
   assert.deepEqual(dishes("crispy dosa"), ["Masala Dosa"]);
