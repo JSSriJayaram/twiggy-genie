@@ -1,4 +1,4 @@
-import { entrance } from "./fx.js";
+import { burst, couponGame, entrance, fly } from "./fx.js";
 // The web app. All text from the model or the dataset is added with textContent, never as HTML.
 const $ = (selector, root = document) => root.querySelector(selector);
 let token = sessionStorage.getItem("token");
@@ -59,6 +59,7 @@ function signIn(newToken) {
 function signOut() {
   token = null;
   sessionStorage.removeItem("token");
+  for (const form of document.querySelectorAll("#auth form")) form.reset();
   welcome();
   show("auth");
 }
@@ -125,6 +126,7 @@ function foodCards({ dishes }) {
           await put();
         });
         add.textContent = "Added";
+        fly(add.closest(".food").querySelector("img"), $("#tummy"));
         await loadCart();
       } catch (error) {
         why.textContent = error.message;
@@ -149,24 +151,34 @@ function foodCards({ dishes }) {
 
 // An empty chat invites a first message.
 function welcome() {
-  const ideas = ["Spicy dinner under 300", "Something quick to eat", "A crispy dosa", "Gulab jamun for dessert"];
+  const ideas = [
+    ["🌶️", "Spicy dinner under 300"],
+    ["⚡", "Something quick to eat"],
+    ["🥞", "A crispy dosa"],
+    ["🍮", "Gulab jamun for dessert"],
+  ];
   $("#log").replaceChildren(
     el(
       "div",
       { className: "welcome" },
-      el("img", { src: "food/stomach.svg", alt: "A hungry stomach", className: "tummy" }),
-      el("h2", { textContent: "Hungry? Tell Genie what you feel like." }),
+      el("div", { className: "genie-big", textContent: "🧞", ariaHidden: "true" }),
+      el("h2", { textContent: "Your wish is my menu." }),
+      el("p", { textContent: "Tell me what you are craving, or tap one:" }),
       el(
         "div",
         { className: "ideas" },
-        ...ideas.map((idea) =>
-          el("button", {
-            textContent: idea,
-            onclick: () => {
-              $("#ask").elements.message.value = idea;
-              $("#ask").requestSubmit();
+        ...ideas.map(([icon, idea]) =>
+          el(
+            "button",
+            {
+              onclick: () => {
+                $("#ask").elements.message.value = idea;
+                $("#ask").requestSubmit();
+              },
             },
-          }),
+            el("span", { textContent: icon, ariaHidden: "true" }),
+            idea,
+          ),
         ),
       ),
     ),
@@ -189,6 +201,7 @@ function ticket(bill) {
     { className: "ticket" },
     el("h3", { textContent: "Order preview" }),
     el("ul", {}, ...bill.items.map((i) => el("li", {}, el("span", { textContent: `${i.quantity} × ${i.name}` }), el("span", { textContent: rupees(i.unit_price * i.quantity) })))),
+    bill.discount && el("p", { className: "saved" }, el("span", { textContent: `Coupon: ${bill.coupon}` }), el("span", { textContent: `−${rupees(bill.discount)}` })),
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(bill.total) })),
     el("p", { textContent: `Deliver to ${bill.delivery_address}, about ${bill.eta_minutes} minutes` }),
     bill.over_budget && el("p", { className: "warn", textContent: `This is ${rupees(bill.total - bill.budget)} over your usual budget of ${rupees(bill.budget)}.` }),
@@ -200,10 +213,24 @@ function ticket(bill) {
   node.scrollIntoView({ block: "end" });
 }
 
+// What each step of the assistant means in everyday words.
+const STEPS = {
+  search_dishes: "🔍 Searched the kitchens",
+  get_menu: "📖 Read the menu",
+  view_cart: "👀 Peeked into your tummy",
+  add_to_cart: "😋 Added to your tummy",
+  set_quantity: "🔢 Changed the quantity",
+  remove_from_cart: "🧹 Took a dish out",
+  clear_cart: "🧹 Emptied your tummy",
+  add_extra_allergy: "🛡️ Noted the allergy",
+  preview_order: "🧾 Wrote up your bill",
+  track_order: "🛵 Tracked your order",
+};
+
 function toolLine({ name, arguments: args, ok, error }) {
   const detail = typeof args === "string" ? args : JSON.stringify(args);
   $("#log").append(
-    el("details", { className: ok ? "tool" : "tool failed" }, el("summary", { textContent: ok ? name : `${name}: ${error}` }), el("code", { textContent: detail })),
+    el("details", { className: ok ? "tool" : "tool failed" }, el("summary", { textContent: ok ? (STEPS[name] ?? name) : `${STEPS[name] ?? name}: ${error}` }), el("code", { textContent: `${name} ${detail}` })),
   );
 }
 
@@ -213,7 +240,12 @@ async function send(path, body) {
   if (sending) return;
   sending = true;
   $("#ask .primary").disabled = true;
-  const thinking = bubble("genie waiting", "Genie is working");
+  const thinking = bubble("genie waiting");
+  const lines = ["Rubbing the lamp…", "Peeking into kitchens…", "Tasting the gravy…", "Counting your rupees…"];
+  const words = el("span", { textContent: lines[0] });
+  thinking.append(el("span", { className: "pan", textContent: "🍳", ariaHidden: "true" }), words);
+  let line = 0;
+  const cooking = setInterval(() => (words.textContent = lines[++line % lines.length]), 1400);
   let answer;
   let cards; // one set of food cards per reply: a second search replaces the first
   const events = {
@@ -233,13 +265,14 @@ async function send(path, body) {
     },
     preview: ticket,
     order: () => {
+      burst();
       for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
     },
     error: ({ message }) => bubble("genie failed", message),
     done: (turn) => {
       // A second confirmation is needed: the same button must work a second time.
       if (turn.outcome === "second_confirmation") lastConfirm.disabled = false;
-      $("#log").append(el("p", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
+      (answer ?? $("#log")).append(el("span", { className: "meter", textContent: turn.models.length ? `${turn.models.at(-1)}, ${turn.prompt_tokens + turn.completion_tokens} tokens, ${(turn.latency_ms / 1000).toFixed(1)} s` : `${(turn.latency_ms / 1000).toFixed(1)} s` }));
     },
   };
   try {
@@ -261,21 +294,28 @@ async function send(path, body) {
     if (path === "/chat/confirm") lastConfirm.disabled = false;
   }
   thinking.remove();
+  clearInterval(cooking);
   sending = false;
   $("#ask .primary").disabled = false;
   attempt(loadCart);
 }
 
 // ---- Cart ----
+let eaten = 0; // dishes in the tummy last time, to know when to gulp
 async function loadCart() {
   const { cart } = await api("GET", "/cart");
+  const count = cart.items.reduce((sum, i) => sum + i.quantity, 0);
+  const tummy = $("#tummy");
+  tummy.style.scale = 1 + Math.min(count, 8) * 0.05; // a fuller tummy is a bigger tummy
+  if (count > eaten) tummy.animate([{ transform: "none" }, { transform: "scale(1.3, 0.8)" }, { transform: "scale(0.85, 1.2)" }, { transform: "none" }], { duration: 600, delay: 700 });
+  eaten = count;
   const change = (method, id, body) => () =>
     attempt(async () => {
       await api(method, `/cart/items/${id}`, body);
       await loadCart();
     });
   if (!cart.items.length) {
-    $("#cart").replaceChildren(el("p", { textContent: "Nothing yet. Ask Genie for something to eat." }), budgetRow(cart.budget));
+    $("#cart").replaceChildren(el("p", { textContent: "Empty and growling. Ask Genie for something to eat." }), budgetRow(cart.budget));
     return;
   }
   const review = el("button", { className: "primary", textContent: "Review order" });
@@ -303,11 +343,28 @@ async function loadCart() {
         ),
       ),
     ),
+    cart.discount ? el("p", { className: "saved" }, el("span", { textContent: `Coupon: ${cart.coupon}` }), el("span", { textContent: `−${rupees(cart.discount)}` })) : "",
     el("p", { className: "total" }, el("span", { textContent: "Total" }), el("span", { textContent: rupees(cart.total) })),
+    cart.tries_left ? luckButton(cart.tries_left) : "",
     cart.over_budget ? el("p", { className: "warn", textContent: `Over your usual budget of ${rupees(cart.budget)}.` }) : "",
     budgetRow(cart.budget),
     review,
   );
+}
+
+function luckButton(tries) {
+  const button = el("button", { className: "luck", textContent: `🎁 Try your luck (${tries} ${tries === 1 ? "try" : "tries"} left)` });
+  button.onclick = () =>
+    couponGame({
+      spin: () => api("POST", "/offers/spin"),
+      grab: () => api("POST", "/offers/grab"),
+      closed: () => {
+        // An open bill has the old total, so it can no longer be confirmed.
+        for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+        attempt(loadCart);
+      },
+    });
+  return button;
 }
 
 // The saved budget, changed by the user's own click. The AI has no tool for this.

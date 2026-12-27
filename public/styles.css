@@ -81,11 +81,11 @@ article h3 { color: var(--leaf); }
 
 /* Motion */
 #sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-h1 img { width: 34px; vertical-align: -8px; margin-right: 8px; }
+.lamp { display: inline-block; margin-right: 8px; animation: float 2.5s ease-in-out infinite; }
 #auth { text-align: center; }
 #auth form { text-align: left; }
 #auth .choice { justify-content: center; }
-#tummy { width: 260px; max-width: 100%; }
+#name { width: 100%; }
 .tummy { animation: growl 3s ease-in-out infinite; }
 @keyframes growl { 0%, 70%, 100% { transform: none; } 76%, 88% { transform: rotate(-6deg) scale(1.06); } 82%, 94% { transform: rotate(6deg) scale(1.06); } }
 .food { animation: serve 0.45s ease-out backwards; transition: transform 0.2s, box-shadow 0.2s; }
@@ -115,3 +115,53 @@ h1 img { width: 34px; vertical-align: -8px; margin-right: 8px; }
 @keyframes bow { 50% { transform: rotate(14deg) translateY(8px); } }
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .tummy, .food { animation: none; } }
+
+/* The chat */
+#log .message { animation: pop 0.45s cubic-bezier(.2,1.6,.4,1) backwards; }
+.message.user { background: linear-gradient(120deg, #c4342a, #e8742a); border-bottom-right-radius: 3px; box-shadow: 0 6px 18px #c4342a55; }
+#log .message.genie { position: relative; margin-left: 48px; border: 1px solid var(--line); border-top-left-radius: 3px; }
+.message.genie::before { content: "🧞"; position: absolute; left: -46px; top: 0; font-size: 30px; line-height: 1.2; animation: float 2.5s ease-in-out infinite; }
+#log .message.waiting { opacity: 1; display: flex; gap: 10px; align-items: center; }
+.pan { font-size: 1.5rem; animation: toss 0.7s ease-in-out infinite; }
+.meter { display: block; margin-top: 4px; font-size: 0.65rem; opacity: 0.45; }
+.tool { align-self: flex-start; margin-left: 48px; padding: 3px 12px; border: 1px dashed var(--turmeric); border-radius: 20px; animation: slide 0.4s ease-out backwards; }
+.tool summary { cursor: pointer; list-style: none; }
+.genie-big { font-size: 96px; line-height: 1.1; filter: drop-shadow(0 0 28px #ffb81caa); animation: float 2.5s ease-in-out infinite; }
+.welcome h2 { font-size: 1.9rem; margin: 4px 0; background: linear-gradient(90deg, #ffd36b, #ff6a52, #ffd36b) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 3s linear infinite; }
+.ideas { display: grid; grid-template-columns: 1fr 1fr; }
+.ideas button { display: grid; justify-items: center; gap: 4px; padding: 14px; border-radius: 16px; background: var(--paper); transition: transform 0.2s, box-shadow 0.2s; animation: pop 0.5s cubic-bezier(.2,1.6,.4,1) backwards; }
+.ideas button span { font-size: 2rem; }
+.ideas button:hover { transform: translateY(-6px) rotate(-2deg); box-shadow: 0 0 26px #ffb81c66; }
+.ideas button:nth-child(2) { animation-delay: 0.1s; } .ideas button:nth-child(3) { animation-delay: 0.2s; } .ideas button:nth-child(4) { animation-delay: 0.3s; }
+#ask input { border-radius: 24px; border: 2px solid var(--turmeric); padding: 11px 18px; }
+#ask input:focus { box-shadow: 0 0 22px #ffb81c77; }
+#ask .primary { border-radius: 24px; padding: 8px 22px; background: linear-gradient(120deg, #c4342a, #e8742a); }
+.food img { animation: float 3s ease-in-out infinite; }
+.food:hover { transform: translateY(-8px) rotate(-1.5deg) scale(1.03); box-shadow: 0 0 28px #ffb81c55; border-color: var(--turmeric); }
+.add:active { transform: scale(0.85); }
+.flying { position: fixed; z-index: 20; pointer-events: none; border-radius: 16px; }
+.bit { position: fixed; left: 50%; top: 55%; z-index: 30; pointer-events: none; font-size: 24px; }
+.ticket { animation: print 0.7s ease-out backwards; }
+.confirm:not(:disabled) { animation: glow 1.4s ease-in-out infinite; }
+/* Your tummy is the cart */
+aside { border: 1px solid var(--line); }
+.tummy-head { display: flex; flex-direction: column; align-items: center; }
+#tummy { width: 110px; margin-bottom: 8px; transition: scale 0.4s; animation: growl 3s ease-in-out infinite; }
+.saved { display: flex; justify-content: space-between; color: var(--leaf); font-weight: 700; margin: 8px 0 0; }
+.luck { width: 100%; margin: 4px 0; padding: 10px; border: 2px dashed var(--turmeric); border-radius: 12px; font-weight: 700; animation: wiggle 2.5s ease-in-out infinite; }
+/* The coupon game */
+.game { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; background: #0c0604e6; }
+.prize { width: min(92vw, 380px); display: grid; justify-items: center; gap: 10px; padding: 20px; border: 2px solid var(--turmeric); border-radius: 18px; background: var(--paper); text-align: center; animation: pop 0.5s cubic-bezier(.2,1.6,.4,1); }
+.stage { position: relative; width: 320px; max-width: 100%; height: 180px; overflow: hidden; border-radius: 12px; background: #120906; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.offer { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 12px; font-size: 1.8rem; font-weight: 800; color: #ffd36b; }
+.note { margin: 0; min-height: 1.5em; }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(0.85); } }
+@keyframes slide { from { opacity: 0; transform: translateX(-30px); } }
+@keyframes float { 50% { transform: translateY(-7px); } }
+@keyframes toss { 50% { transform: translateY(-9px) rotate(-18deg); } }
+@keyframes shine { to { background-position: -200% 0; } }
+@keyframes glow { 50% { box-shadow: 0 0 24px #ffb81c; } }
+@keyframes wiggle { 0%, 80%, 100% { transform: none; } 85% { transform: rotate(-3deg); } 90% { transform: rotate(3deg); } 95% { transform: rotate(-2deg); } }
+@keyframes print { from { opacity: 0; transform: translateY(-30px) scaleY(0.6); } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

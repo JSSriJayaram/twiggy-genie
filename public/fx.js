@@ -46,46 +46,168 @@ function sky(canvas) {
   draw();
 }
 
-// ---- Login: a hungry stomach built from dots that scatter and come home ----
+// ---- Login: the name, built from dots that scatter and come home ----
 function swarm(canvas) {
-  const ctx = canvas.getContext("2d");
-  const size = canvas.width;
-  const image = picture("food/stomach.svg");
-  image.onload = () => {
-    ctx.drawImage(image, 0, 0, size, size);
-    const { data } = ctx.getImageData(0, 0, size, size);
-    const dots = [];
-    for (let y = 0; y < size; y += 4) {
-      for (let x = 0; x < size; x += 4) {
-        const i = (y * size + x) * 4;
-        if (data[i + 3] > 128) dots.push({ hx: x, hy: y, x: random(-size, size * 2), y: random(-size, size * 2), vx: 0, vy: 0, color: `rgb(${data[i]} ${data[i + 1]} ${data[i + 2]})` });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const { width, height } = canvas;
+  const paint = ctx.createLinearGradient(0, 0, width, 0);
+  paint.addColorStop(0, "#ffd36b");
+  paint.addColorStop(1, "#ff6a52");
+  Object.assign(ctx, { font: "800 76px 'Avenir Next', 'Segoe UI', sans-serif", textAlign: "center", textBaseline: "middle", fillStyle: paint });
+  ctx.fillText("Twiggy Genie", width / 2, height / 2, width - 20);
+  const { data } = ctx.getImageData(0, 0, width, height);
+  const dots = [];
+  for (let y = 0; y < height; y += 3) {
+    for (let x = 0; x < width; x += 3) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] > 128) dots.push({ hx: x, hy: y, x: random(0, width), y: random(-height, height * 2), vx: 0, vy: 0, color: `rgb(${data[i]} ${data[i + 1]} ${data[i + 2]})` });
+    }
+  }
+  const draw = (time = 0) => {
+    // Nothing to do while the login page is hidden.
+    const box = canvas.getBoundingClientRect();
+    if (box.width) {
+      ctx.clearRect(0, 0, width, height);
+      const px = ((pointer.x - box.left) * width) / box.width;
+      const py = ((pointer.y - box.top) * height) / box.height;
+      for (const d of dots) {
+        const far = Math.hypot(d.x - px, d.y - py) || 1;
+        if (far < 45) Object.assign(d, { vx: d.vx + ((d.x - px) / far) * 3, vy: d.vy + ((d.y - py) / far) * 3 });
+        d.vx = (d.vx + (d.hx - d.x) * 0.02) * 0.86;
+        d.vy = (d.vy + (d.hy + Math.sin(time / 500 + d.hx / 40) * 2 - d.y) * 0.02) * 0.86;
+        d.x = still ? d.hx : d.x + d.vx;
+        d.y = still ? d.hy : d.y + d.vy;
+        ctx.fillStyle = d.color;
+        ctx.fillRect(d.x, d.y, 2.6, 2.6);
       }
     }
-    const draw = (time = 0) => {
-      // Nothing to do while the login page is hidden.
-      const box = canvas.getBoundingClientRect();
-      if (box.width) {
-        ctx.clearRect(0, 0, size, size);
-        const px = ((pointer.x - box.left) * size) / box.width;
-        const py = ((pointer.y - box.top) * size) / box.height;
-        const growl = 1 + Math.max(0, Math.sin(time / 600)) ** 6 * 0.05; // a little tummy rumble
-        for (const d of dots) {
-          const dx = d.x - px;
-          const dy = d.y - py;
-          const far = Math.hypot(dx, dy) || 1;
-          if (far < 50) Object.assign(d, { vx: d.vx + (dx / far) * 3, vy: d.vy + (dy / far) * 3 });
-          d.vx = (d.vx + (size / 2 + (d.hx - size / 2) * growl - d.x) * 0.02) * 0.86;
-          d.vy = (d.vy + (size / 2 + (d.hy - size / 2) * growl - d.y) * 0.02) * 0.86;
-          d.x = still ? d.hx : d.x + d.vx;
-          d.y = still ? d.hy : d.y + d.vy;
-          ctx.fillStyle = d.color;
-          ctx.fillRect(d.x, d.y, 3.2, 3.2);
-        }
-      }
-      if (!still) requestAnimationFrame(draw);
-    };
-    draw();
+    if (!still) requestAnimationFrame(draw);
   };
+  draw();
+}
+
+// ---- A dish picture flies from its card into the tummy ----
+export function fly(picture, target) {
+  if (still) return;
+  const from = picture.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const copy = picture.cloneNode();
+  copy.className = "flying";
+  Object.assign(copy.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px` });
+  document.body.append(copy);
+  const x = to.left + to.width / 2 - from.left - from.width / 2;
+  const y = to.top + to.height / 2 - from.top - from.height / 2;
+  copy.animate(
+    [{ transform: "none" }, { transform: `translate(${x / 2}px, ${y / 2 - 140}px) scale(0.7) rotate(180deg)` }, { transform: `translate(${x}px, ${y}px) scale(0.1) rotate(360deg)` }],
+    { duration: 800, easing: "ease-in" },
+  ).onfinish = () => copy.remove();
+}
+
+// ---- A burst of food confetti, for a placed order or a grabbed coupon ----
+export function burst() {
+  if (still) return;
+  for (let i = 0; i < 70; i++) {
+    const bit = Object.assign(document.createElement("span"), { className: "bit", textContent: ["🎉", "🌶️", "🍛", "✨", "🍩", "🥳"][i % 6] });
+    document.body.append(bit);
+    bit.animate(
+      [{ transform: "translate(0, 0)", opacity: 1 }, { transform: `translate(${random(-50, 50)}vw, ${random(-60, 45)}vh) rotate(${random(-500, 500)}deg)`, opacity: 0 }],
+      { duration: random(1100, 2200), easing: "cubic-bezier(.15,.7,.3,1)" },
+    ).onfinish = () => bit.remove();
+  }
+}
+
+// ---- The coupon game: particles part to show an offer, then close over it again ----
+// spin and grab ask the server, which owns the offer, the clock and the number of tries.
+export function couponGame({ spin, grab, closed }) {
+  const make = (tag, className, textContent = "") => Object.assign(document.createElement(tag), { className, textContent });
+  const overlay = make("div", "game");
+  const box = make("div", "prize");
+  const title = make("h2", "", "Lucky coupon");
+  const stage = make("div", "stage");
+  const offer = make("p", "offer");
+  const canvas = make("canvas", "cover");
+  const note = make("p", "note");
+  note.setAttribute("role", "status");
+  const take = make("button", "confirm", "Grab it!");
+  const again = make("button", "add", "Try for a better one");
+  const close = make("button", "quiet", "Close");
+  stage.append(offer, canvas);
+  box.append(title, stage, note, take, again, close);
+  overlay.append(box);
+  document.body.append(overlay);
+
+  Object.assign(canvas, { width: 320, height: 180 });
+  const ctx = canvas.getContext("2d");
+  const bits = [];
+  for (let y = 0; y < 180; y += 6) {
+    for (let x = 0; x < 320; x += 6) {
+      const away = Math.atan2(y - 90, x - 160) + random(-0.5, 0.5);
+      bits.push({ x, y, dx: Math.cos(away) * random(150, 330), dy: Math.sin(away) * random(120, 260), spin: random(0, 6), color: ["#ffb81c", "#ffd36b", "#e0473a", "#ff8a3d"][Math.floor(random(0, 4))] });
+    }
+  }
+  let round; // the offer on screen: when it started, how long it lasts
+  let frame;
+  const end = (message, more) => {
+    round = null;
+    note.textContent = message;
+    take.hidden = true;
+    again.hidden = !more;
+  };
+  const draw = (now) => {
+    ctx.clearRect(0, 0, 320, 180);
+    let open = 0; // 0 = covered, 1 = fully open
+    if (round) {
+      round.from ??= now;
+      const passed = (now - round.from) / 1000;
+      const left = round.seconds - passed;
+      open = Math.max(0, Math.min(1, passed / 0.9, left / 2));
+      if (!round.final) note.textContent = `Grab it before the sparks close: ${Math.ceil(Math.max(0, left))}s`;
+      if (left <= 0) end(round.final ? note.textContent : round.more ? `Gone! ${round.more} ${round.more === 1 ? "try" : "tries"} left.` : "Gone!", !round.final && round.more > 0);
+    }
+    for (const b of bits) {
+      const wobble = Math.sin(now / 300 + b.spin) * 2;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x + b.dx * open + wobble, b.y + b.dy * open + wobble, 6.5, 6.5);
+    }
+    frame = requestAnimationFrame(draw);
+  };
+  const shut = () => {
+    cancelAnimationFrame(frame);
+    overlay.remove();
+    closed();
+  };
+  const next = async () => {
+    offer.textContent = "";
+    again.hidden = true;
+    note.textContent = "Shuffling…";
+    try {
+      const got = await spin();
+      offer.textContent = got.label;
+      take.hidden = got.final;
+      round = { seconds: got.seconds, final: got.final, more: got.tries_left };
+      if (got.final) {
+        note.textContent = "Final try: this one is yours.";
+        burst();
+      }
+    } catch (error) {
+      end(error.message, false);
+    }
+  };
+  take.onclick = async () => {
+    try {
+      const won = await grab();
+      end(`Got it! ${won.label} comes off this order.`, false);
+      offer.textContent = won.label;
+      round = { seconds: 9999, final: true, more: 0, from: performance.now() - 2000 };
+      burst();
+    } catch (error) {
+      end(error.message, true);
+    }
+  };
+  again.onclick = next;
+  close.onclick = shut;
+  frame = requestAnimationFrame(draw);
+  next();
 }
 
 // ---- After signing in: the kitchen doors open, then the chef lifts the lid ----
@@ -98,7 +220,7 @@ export function entrance() {
   };
   const scene = make(
     "entrance",
-    make("dish", make("chef", "👨‍🍳"), make("plate", picture("food/stomach.svg"), make("lid")), make("greeting", "Dinner is served. What is your tummy asking for?")),
+    make("dish", make("chef", "👨‍🍳"), make("plate", picture("food/curry.svg"), make("lid")), make("greeting", "Dinner is served. What are you craving?")),
     make("door left", make("window")),
     make("door right", make("window")),
     make("sign", "Genie's Kitchen"),
@@ -109,4 +231,4 @@ export function entrance() {
 }
 
 sky(document.querySelector("#sky"));
-swarm(document.querySelector("#tummy"));
+swarm(document.querySelector("#name"));

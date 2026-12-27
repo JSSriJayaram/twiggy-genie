@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twiggy Genie</title>
-  <link rel="icon" href="food/stomach.svg">
+  <link rel="icon" href="food/curry.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" type="module"></script>
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
   <header>
-    <h1><img src="food/stomach.svg" alt="">Twiggy Genie</h1>
+    <h1><span class="lamp" aria-hidden="true">🧞</span>Twiggy Genie</h1>
     <nav hidden>
       <button data-view="chat">Chat</button>
       <button data-view="orders">Orders</button>
@@ -23,7 +23,7 @@
   <p id="notice" role="alert" hidden></p>
 
   <section id="auth" hidden>
-    <canvas id="tummy" width="320" height="320" role="img" aria-label="A hungry stomach made of dots"></canvas>
+    <canvas id="name" width="520" height="140" role="img" aria-label="Twiggy Genie"></canvas>
     <p class="lead">Say what you feel like eating. Genie fills the cart, you approve the bill.</p>
     <div class="choice">
       <button id="show-login" aria-pressed="true">Log in</button>
@@ -53,7 +53,7 @@
       </form>
     </div>
     <aside>
-      <h2>Your cart</h2>
+      <div class="tummy-head"><img id="tummy" src="food/stomach.svg" alt=""><h2>Your tummy</h2></div>
       <div id="cart"></div>
     </aside>
   </main>
