@@ -47,6 +47,10 @@
     <div class="talk">
       <div id="log" aria-live="polite"></div>
       <form id="ask">
+        <div class="food-switch" role="group" aria-label="Show only">
+          <button type="button" data-food="veg" aria-pressed="false"><span class="mark veg"></span>Veg</button>
+          <button type="button" data-food="nonveg" aria-pressed="false"><span class="mark nonveg"></span>Non-veg</button>
+        </div>
         <input name="message" maxlength="500" placeholder="Spicy veg dinner under 300" aria-label="Message to Genie" autocomplete="off" required>
         <button class="primary">Send</button>
         <button type="button" id="new-chat" class="quiet">New chat</button>

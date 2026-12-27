@@ -48,7 +48,7 @@ export async function loadEater(userId: string, db: Pick<typeof pool, "query"> =
   return { ...user, ...(hasPoint ? {} : centre) };
 }
 
-export async function searchRestaurants(userId: string, filters: z.infer<typeof searchFilters>, now = new Date()) {
+export async function searchRestaurants(userId: string, filters: z.infer<typeof searchFilters>, now = new Date(), meatOnly = false) {
   const user = await loadEater(userId);
   // One row per dish in the user's city (about 500), filtered here so the rules live in one place.
   const { rows } = await pool.query(
@@ -66,7 +66,9 @@ export async function searchRestaurants(userId: string, filters: z.infer<typeof 
 
   const found = new Map<string, FoundRestaurant>();
   const search = searchDishes(rows, filters.query ?? "");
-  for (const row of search.rows) {
+  // The website's Non-veg switch. Something with no non-veg form, such as sweets, is still shown.
+  const meat = meatOnly ? search.rows.filter((row) => row.veg_type !== "veg") : [];
+  for (const row of meat.length ? meat : search.rows) {
     if (blockedReason(row, user)) continue;
     if (filters.veg && row.veg_type !== "veg") continue;
     if (filters.max_price !== undefined && row.price > filters.max_price) continue;

@@ -188,3 +188,26 @@ aside { border: 1px solid var(--line); }
 @keyframes waiter { 0% { transform: translateX(60vw); } 35%, 65% { transform: translateX(0); } 100% { transform: translateX(60vw); } }
 @keyframes excited { 50% { transform: translateY(-14px) rotate(-5deg); } }
 @keyframes tap { 50% { transform: translateY(-16px) rotate(-12deg); } }
+
+/* Veg / non-veg switch */
+.food-switch { grid-column: 1 / -1; display: flex; gap: 8px; }
+.food-switch button { border-radius: 20px; border: 2px solid var(--line); font-weight: 700; transition: transform 0.2s; }
+.food-switch [aria-pressed="true"] { transform: scale(1.08); }
+.food-switch [data-food="veg"][aria-pressed="true"] { border-color: var(--leaf); box-shadow: 0 0 16px var(--leaf); }
+.food-switch [data-food="nonveg"][aria-pressed="true"] { border-color: #ff6a52; box-shadow: 0 0 16px #ff6a52; }
+#log[data-food="veg"] .food:not(.veg), #log[data-food="nonveg"] .food.veg { display: none; }
+/* The dish carousel: pictures on a turning drum */
+.carousel { height: 130px; perspective: 800px; margin: 6px 0; }
+.drum { position: relative; width: 100px; height: 110px; margin: 0 auto; transform-style: preserve-3d; animation: spin 18s linear infinite; }
+.carousel:hover .drum, .carousel:focus-within .drum { animation-play-state: paused; }
+.drum button { position: absolute; inset: 0; padding: 4px; border-radius: 14px; font-size: 0.8rem; font-weight: 700; background: var(--paper); }
+.drum img { width: 100%; border-radius: 10px; }
+@keyframes spin { from { transform: translateZ(-150px) rotateY(0); } to { transform: translateZ(-150px) rotateY(-360deg); } }
+/* Screens open in a growing circle */
+#chat, #orders, #profile, #auth { animation: reveal 0.7s ease-out; }
+@keyframes reveal { from { clip-path: circle(0 at 50% 0); } to { clip-path: circle(150% at 50% 0); } }
+/* Dish cards flip in like menu cards, and flip again when the picture is tapped */
+@keyframes serve { from { opacity: 0; transform: perspective(700px) rotateY(-110deg); } }
+.food img { cursor: pointer; }
+.stage canvas { touch-action: none; cursor: grab; }
+.drum button { backface-visibility: hidden; }

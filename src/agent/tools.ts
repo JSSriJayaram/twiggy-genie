@@ -9,9 +9,10 @@ import type { ToolSpec } from "./model.js";
 
 export type Bill = Awaited<ReturnType<typeof previewOrder>>;
 
-type Tool = { description: string; input: z.ZodType; run: (userId: string, args: any) => Promise<unknown> };
+type Tool = { description: string; input: z.ZodType; run: (userId: string, args: any, food?: Food) => Promise<unknown> };
+type Food = "veg" | "nonveg"; // the website's switch
 
-const tool = <T extends z.ZodType>(description: string, input: T, run: (userId: string, args: z.output<T>) => Promise<unknown>): Tool => ({
+const tool = <T extends z.ZodType>(description: string, input: T, run: (userId: string, args: z.output<T>, food?: Food) => Promise<unknown>): Tool => ({
   description,
   input,
   run,
@@ -39,8 +40,9 @@ export const TOOLS: Record<string, Tool> = {
   search_dishes: tool(
     "Restaurants and dishes near the user that fit their diet and allergies. All filters are optional.",
     searchFilters,
-    async (userId, filters) => {
-      const { restaurants } = await searchRestaurants(userId, filters);
+    async (userId, filters, food) => {
+      const wanted = food === "veg" ? { ...filters, veg: true } : filters;
+      const { restaurants } = await searchRestaurants(userId, wanted, new Date(), food === "nonveg");
       // Closed places cannot be ordered from, so the model does not see them. Open ones come first in the search.
       const open = restaurants.filter((r) => r.is_open).slice(0, 4);
       return {

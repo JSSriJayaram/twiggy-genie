@@ -109,6 +109,7 @@ const drawingOf = (name) => DRAWINGS.find(([, words]) => words.test(name))?.[0] 
 const VEG = { veg: "Veg", egg: "Contains egg", nonveg: "Non-veg" };
 
 // Food cards. "Add" uses the same cart route as everywhere else, so every safety rule applies.
+const flip = (card) => card.animate([{ transform: "perspective(700px) rotateY(0)" }, { transform: "perspective(700px) rotateY(360deg)" }], { duration: 700, easing: "ease-in-out" });
 function foodCards({ dishes }) {
   const cards = dishes.map((dish) => {
     const add = el("button", { className: "add", textContent: "Add", ariaLabel: `Add ${dish.name}` });
@@ -134,8 +135,12 @@ function foodCards({ dishes }) {
     };
     return el(
       "article",
-      { className: "food" },
-      el("img", { src: `food/${drawingOf(dish.name)}.svg`, alt: "" }),
+      { className: `food ${dish.veg}` },
+      el("img", {
+        src: `food/${drawingOf(dish.name)}.svg`,
+        alt: "",
+        onclick: (event) => flip(event.target.closest(".food")),
+      }),
       el("h3", {}, el("span", { className: `mark ${dish.veg}`, title: VEG[dish.veg], role: "img", ariaLabel: VEG[dish.veg] }), dish.name),
       dish.at && el("p", { textContent: dish.at }),
       el("p", { textContent: `${"🌶".repeat(dish.spice) || "Not spicy"}${dish.eta ? `  ${dish.eta} min` : ""}` }),
@@ -147,6 +152,27 @@ function foodCards({ dishes }) {
   $("#log").append(node);
   node.scrollIntoView({ block: "end" });
   return node;
+}
+
+// Dishes on a turning drum. Tapping one asks for it.
+function carousel() {
+  const dishes = [["rice", "Biryani"], ["dosa", "Dosa"], ["bread", "Paratha"], ["curry", "Paneer"], ["sweet", "Sweets"], ["noodles", "Noodles"], ["roll", "Kathi roll"]];
+  const faces = dishes.map(([picture, name], i) => {
+    const face = el(
+      "button",
+      {
+        onclick: () => {
+          $("#ask").elements.message.value = name;
+          $("#ask").requestSubmit();
+        },
+      },
+      el("img", { src: `food/${picture}.svg`, alt: "" }),
+      name,
+    );
+    face.style.transform = `rotateY(${(i * 360) / dishes.length}deg) translateZ(150px)`;
+    return face;
+  });
+  return el("div", { className: "carousel" }, el("div", { className: "drum" }, ...faces));
 }
 
 // An empty chat invites a first message.
@@ -163,6 +189,7 @@ function welcome() {
       { className: "welcome" },
       el("div", { className: "genie-big", textContent: "🧞", ariaHidden: "true" }),
       el("h2", { textContent: "Your wish is my menu." }),
+      carousel(),
       el("p", { textContent: "Tell me what you are craving, or tap one:" }),
       el(
         "div",
@@ -449,8 +476,29 @@ $("#ask").onsubmit = (event) => {
   input.value = "";
   $(".welcome")?.remove();
   bubble("user", message);
-  send("/chat", { message });
+  send("/chat", { message, ...(food && { food }) });
 };
+// Veg or Non-veg: off by default, press again to switch off.
+let food = null;
+for (const button of document.querySelectorAll("[data-food]")) {
+  button.onclick = () =>
+    attempt(async () => {
+      const next = food === button.dataset.food ? null : button.dataset.food;
+      // Non-veg food is blocked for other diets, so it needs the profile changed. That is the user's call.
+      if (next === "nonveg") {
+        const me = await api("GET", "/me");
+        if (me.diet !== "nonveg") {
+          if (!window.confirm("Your profile does not allow non-veg food. Change your diet to Non-vegetarian?")) return;
+          await api("PUT", "/me", { diet: "nonveg" });
+          await loadCart();
+        }
+      }
+      food = next;
+      for (const other of document.querySelectorAll("[data-food]")) other.ariaPressed = String(other.dataset.food === food);
+      if (food) $("#log").dataset.food = food;
+      else delete $("#log").dataset.food;
+    });
+}
 $("#new-chat").onclick = () =>
   attempt(async () => {
     await api("DELETE", "/chat");

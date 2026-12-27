@@ -17,6 +17,7 @@ export const isClearYes = (message: string) =>
 
 /** What the server remembers about one user's chat. Kept in memory: a restart starts a new chat. */
 export type Session = {
+  food?: "veg" | "nonveg"; // the website's switch, sent with each message
   history: ChatMessage[];
   found: string; // the dishes of the last search or menu, so "add the second one" works
   pending: { number: number; confirmationId: string; secondTime: boolean } | null;
@@ -135,7 +136,7 @@ export async function runTurn(userId: string, session: Session, message: string,
       let bill: Bill | null = null;
       for (const call of answer.toolCalls) {
         const { name } = call.function;
-        const { args, result, error } = await useTool(userId, name, call.function.arguments);
+        const { args, result, error } = await useTool(userId, name, call.function.arguments, session.food);
         turn.tool_calls.push({ name, arguments: args, ok: !error, ...(error && { error: error.code }) });
         send("tool", { name, arguments: args, ok: !error, ...(error && { error: error.message }) });
         if (!error && name === "preview_order") bill = result as Bill;
@@ -181,7 +182,7 @@ export async function runTurn(userId: string, session: Session, message: string,
 }
 
 // The model's arguments are checked like any other input before a tool runs.
-async function useTool(userId: string, name: string, json: string) {
+async function useTool(userId: string, name: string, json: string, food: Session["food"]) {
   let args: unknown = json;
   try {
     const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : undefined;
@@ -190,7 +191,7 @@ async function useTool(userId: string, name: string, json: string) {
     // Some models send null for a filter they do not want.
     const input = tool.input.safeParse(Object.fromEntries(Object.entries(args as object).filter(([, v]) => v !== null)));
     if (!input.success) throw new CartError("VALIDATION_FAILED", z.prettifyError(input.error));
-    return { args, result: await tool.run(userId, input.data), error: null };
+    return { args, result: await tool.run(userId, input.data, food), error: null };
   } catch (error) {
     if (!(error instanceof CartError || error instanceof SyntaxError)) throw error;
     const code = error instanceof CartError ? error.code : "VALIDATION_FAILED";
