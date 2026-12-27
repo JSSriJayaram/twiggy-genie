@@ -1,9 +1,5 @@
 # How Twiggy Genie works
 
-![Architecture of Twiggy Genie](docs/architecture.svg)
-
-Editable source: [docs/architecture.drawio](docs/architecture.drawio)
-
 ## The one idea
 
 There are three ways in (REST, MCP, chat) and one set of rules. All safety checks live in `src/commerce/`, so no door can skip them, and no rule depends on an AI behaving well.
@@ -73,14 +69,6 @@ A turn is limited to 6 model calls. If one model's free limit is used up, the ne
 | Order status worked out when someone looks | No timer or background job | Tracking is simulated |
 
 More in [docs/DECISIONS.md](docs/DECISIONS.md).
-
-## Trade-offs
-
-- One service instead of several: simpler to run and explain, but it scales as one piece.
-- The web agent calls the commerce functions directly, not through MCP: fewer moving parts, but the two tool lists can drift apart.
-- Chat memory and coupons are kept in memory: no extra tables, but a restart forgets them.
-- Order status is worked out from elapsed time when read: no background worker, but no push updates.
-- The model can prepare a bill but has no tool to place an order: safer, at the cost of one more step for the user.
 
 ## Known limits
 
