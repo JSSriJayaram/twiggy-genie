@@ -24,7 +24,7 @@ async function request(method, path, body) {
   if (response.ok) return response;
   if (response.status === 401 && token) signOut();
   const data = await response.json().catch(() => null);
-  throw new Error(data?.error?.message ?? "The server did not answer. Try again");
+  throw Object.assign(new Error(data?.error?.message ?? "The server did not answer. Try again"), { code: data?.error?.code });
 }
 const api = async (method, path, body) => {
   const response = await request(method, path, body);
@@ -94,7 +94,7 @@ let lastConfirm; // the button of the newest bill
 // Which drawing fits a dish, guessed from its name. The first match wins.
 const DRAWINGS = [
   ["drink", /lassi|shake|juice|coffee|tea|chai|soda|cooler|milk\b/i],
-  ["sweet", /jamun|halwa|kheer|ice cream|cake|brownie|rasmalai|rasgulla|payasam|sweet(?! corn)|kulfi|pastry/i],
+  ["sweet", /custard|chikki|jamun|halwa|kheer|ice cream|cake|brownie|rasmalai|rasgulla|payasam|sweet(?! corn)|kulfi|pastry/i],
   ["rice", /biryani|rice|pulao|khichdi|pongal/i],
   ["noodles", /noodle|chow|hakka|pasta|maggi|ramen/i],
   ["dosa", /dosa|uttapam|idli/i],
@@ -109,12 +109,25 @@ const VEG = { veg: "Veg", egg: "Contains egg", nonveg: "Non-veg" };
 function foodCards({ dishes }) {
   const cards = dishes.map((dish) => {
     const add = el("button", { className: "add", textContent: "Add", ariaLabel: `Add ${dish.name}` });
-    add.onclick = () =>
-      attempt(async () => {
-        await api("POST", "/cart/items", { dish_id: dish.id, quantity: 1 });
+    // A refusal is shown on the card itself, where the user is looking.
+    const why = el("p", { className: "warn", role: "alert" });
+    const put = () => api("POST", "/cart/items", { dish_id: dish.id, quantity: 1 });
+    add.onclick = async () => {
+      why.textContent = "";
+      try {
+        await put().catch(async (error) => {
+          // A cart holds one restaurant. Emptying it is the user's choice.
+          const fresh = error.code === "CART_MIXED_RESTAURANTS" && window.confirm("Your cart has dishes from another restaurant. Empty it and add this one?");
+          if (!fresh) throw error;
+          await api("DELETE", "/cart");
+          await put();
+        });
         add.textContent = "Added";
         await loadCart();
-      });
+      } catch (error) {
+        why.textContent = error.message;
+      }
+    };
     return el(
       "article",
       { className: "food" },
@@ -123,11 +136,13 @@ function foodCards({ dishes }) {
       dish.at && el("p", { textContent: dish.at }),
       el("p", { textContent: `${"🌶".repeat(dish.spice) || "Not spicy"}${dish.eta ? `  ${dish.eta} min` : ""}` }),
       el("div", { className: "price" }, el("strong", { textContent: rupees(dish.price) }), add),
+      why,
     );
   });
   const node = el("div", { className: "cards" }, ...cards);
   $("#log").append(node);
   node.scrollIntoView({ block: "end" });
+  return node;
 }
 
 // An empty chat invites a first message.
@@ -198,6 +213,7 @@ async function send(path, body) {
   $("#ask .primary").disabled = true;
   const thinking = bubble("genie waiting", "Genie is working");
   let answer;
+  let cards; // one set of food cards per reply: a second search replaces the first
   const events = {
     text: ({ text }) => {
       answer ??= bubble("genie");
@@ -209,7 +225,10 @@ async function send(path, body) {
       answer = null;
       loadCart().catch(() => {});
     },
-    dishes: foodCards,
+    dishes: (data) => {
+      cards?.remove();
+      cards = foodCards(data);
+    },
     preview: ticket,
     order: () => {
       for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;

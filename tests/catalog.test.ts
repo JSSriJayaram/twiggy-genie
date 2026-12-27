@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.js";
 import { hashToken } from "../src/auth/token.js";
+import { matching } from "../src/commerce/catalog.js";
 import { pool } from "../src/db/pool.js";
 
 process.env.TOKEN_SECRET = randomBytes(32).toString("hex");
@@ -78,4 +79,15 @@ test("filters work and bad input is refused", async () => {
   assert.equal((await get("/restaurants?min_rating=abc", token)).status, 400);
   assert.equal((await get("/restaurants?city=Delhi", token)).status, 400);
   assert.equal((await get("/restaurants/R999/menu", token)).status, 404);
+});
+
+test("a search word means the dish first, and sweet means desserts", () => {
+  const row = (name: string, dish_name: string) => ({ name, cuisine: "Street Food", dish_name });
+  const rows = [row("Sweet Corner", "Masala Dosa"), row("Biryani Express", "Gulab Jamun"), row("Desi Cafe", "Egg Biryani")];
+  const dishes = (q: string) => matching(rows, q).map((r) => r.dish_name);
+  assert.deepEqual(dishes("sweet"), ["Gulab Jamun"]);
+  assert.deepEqual(dishes("crispy dosa"), ["Masala Dosa"]);
+  assert.deepEqual(dishes("biryani"), ["Egg Biryani"]);
+  assert.deepEqual(dishes("desi"), ["Egg Biryani"]); // no dish of that name: the restaurant
+  assert.deepEqual(dishes("pizza"), []);
 });
