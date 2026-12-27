@@ -12,7 +12,8 @@
     "start": "tsx --env-file-if-exists=.env src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --env-file-if-exists=.env --import tsx --test --test-concurrency=1 --test-timeout=150000 --test-force-exit tests/**/*.test.ts",
-    "seed": "tsx --env-file-if-exists=.env src/db/seed.ts"
+    "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "eval": "tsx --env-file-if-exists=.env eval/run.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.3",
