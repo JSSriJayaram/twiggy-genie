@@ -40,6 +40,8 @@ const restaurant = z.object({
 });
 // Sent with search, menu, cart and preview results.
 const limits = { budget: z.number().nullable(), extra_allergens: z.array(z.string()) };
+// A coupon won on the website. discount is already taken off total.
+const coupon = { coupon: z.string().nullable(), discount: z.number() };
 const cartOutput = z.object({
   cart: z.object({
     restaurant_id: z.string().nullable(),
@@ -58,6 +60,8 @@ const cartOutput = z.object({
     total: z.number(),
     over_budget: z.boolean(),
     ...limits,
+    ...coupon,
+    tries_left: z.number(),
   }),
 });
 const line = { quantity: z.number(), unit_price: z.number(), dish_id: z.string() };
@@ -211,6 +215,7 @@ function buildServer(userId: string) {
         needs_second_confirmation: z.boolean(),
         over_budget: z.boolean(),
         ...limits,
+        ...coupon,
         next_step: z.string(),
       }),
       annotations: EDIT,

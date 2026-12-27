@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ALLERGENS } from "../auth/schemas.js";
 import { pool, transaction } from "../db/pool.js";
 import { loadEater } from "./catalog.js";
+import { couponOn } from "./offers.js";
 import { blockedReason, dishProblem, isOverBudget } from "./rules.js";
 
 export const MAX_QUANTITY = 100; // per dish
@@ -60,13 +61,16 @@ export async function viewCart(userId: string) {
       line_total: (row.price * row.quantity) as number,
       blocked_reason: blockedReason(row, eater),
     }));
-  const total = items.reduce((sum, item) => sum + item.line_total, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.line_total, 0);
+  const coupon = couponOn(userId, subtotal);
+  const total = subtotal - coupon.discount;
   return {
     restaurant_id: (rows[0]?.restaurant_id ?? null) as string | null,
     restaurant_name: (rows[0]?.restaurant_name ?? null) as string | null,
     version: (rows[0]?.version ?? 0) as number,
     items,
     total,
+    ...coupon,
     budget: eater.budget,
     over_budget: isOverBudget(total, eater.budget),
     extra_allergens: eater.extra_allergens,

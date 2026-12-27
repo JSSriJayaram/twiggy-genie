@@ -5,6 +5,7 @@ import { z } from "zod";
 import { pool, transaction } from "../db/pool.js";
 import { CartError, lockCart } from "./cart.js";
 import { loadEater } from "./catalog.js";
+import { couponOn, endGame } from "./offers.js";
 import { dishProblem, isOverBudget, travelMinutes } from "./rules.js";
 
 export const placeOrderSchema = z.strictObject({
@@ -36,12 +37,15 @@ async function checkedCart(db: pg.PoolClient, userId: string, cartId: string, no
     if (problem) throw new CartError(problem);
   }
   const items: Line[] = rows.map((r) => ({ dish_id: r.dish_id, name: r.name, quantity: r.quantity, unit_price: r.price }));
+  const subtotal = items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+  const coupon = couponOn(userId, subtotal);
   return {
+    ...coupon,
     restaurantId: rows[0].restaurant_id as string,
     budget: eater.budget,
     extraAllergens: eater.extra_allergens,
     items,
-    total: items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0),
+    total: subtotal - coupon.discount,
     // The slowest dish decides when the food leaves the kitchen.
     etaMinutes: Math.max(...rows.map((r) => r.prep_minutes)) + travelMinutes(rows[0], eater),
   };
@@ -50,7 +54,7 @@ async function checkedCart(db: pg.PoolClient, userId: string, cartId: string, no
 export function previewOrder(userId: string, now = new Date()) {
   return transaction(async (db) => {
     const cart = await lockCart(db, userId);
-    const { restaurantId, items, total, etaMinutes, budget, extraAllergens } = await checkedCart(db, userId, cart.id, now);
+    const { restaurantId, items, total, etaMinutes, budget, extraAllergens, coupon, discount } = await checkedCart(db, userId, cart.id, now);
     const address = (await db.query("select address_text from users where id = $1", [userId])).rows[0].address_text;
     if (!address) throw new CartError("VALIDATION_FAILED", "Add a delivery address to your profile first");
 
@@ -64,6 +68,8 @@ export function previewOrder(userId: string, now = new Date()) {
       confirmation_id: rows[0].id as string,
       expires_at: expiresAt.toISOString(),
       total,
+      coupon,
+      discount,
       eta_minutes: etaMinutes,
       items,
       delivery_address: address as string,
@@ -92,7 +98,7 @@ export async function placeOrder(userId: string, confirmationId: string, secondC
     const approved: Line[] = confirmation.cart_snapshot.items;
     const samePrices = items.every((i) => approved.some((a) => a.dish_id === i.dish_id && a.unit_price === i.unit_price));
     if (!samePrices || total !== confirmation.total) {
-      throw new CartError("CONFIRMATION_INVALID", "A price changed. Preview the order again");
+      throw new CartError("CONFIRMATION_INVALID", "A price or coupon changed. Preview the order again");
     }
     const twice = needsSecondYes(total, budget);
     // A high or over-budget total: the first try is always refused, so the user has to be asked again.
@@ -128,6 +134,7 @@ export async function placeOrder(userId: string, confirmationId: string, secondC
     return { order_id: orderId, status: "PLACED" };
   });
   if (!placed) throw new CartError("SECOND_CONFIRMATION_REQUIRED");
+  endGame(userId);
   return placed;
 }
 

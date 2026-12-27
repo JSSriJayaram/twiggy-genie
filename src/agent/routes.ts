@@ -9,7 +9,7 @@ import { rateLimit } from "../rateLimit.js";
 import { confirm, newSession, runTurn, type Send, type Session, setPreview, type Turn } from "./agent.js";
 import type { Model } from "./model.js";
 
-const chatBody = z.strictObject({ message: z.string().trim().min(1).max(500) });
+const chatBody = z.strictObject({ message: z.string().trim().min(1).max(500), food: z.enum(["veg", "nonveg"]).optional() });
 const confirmBody = z.strictObject({ preview: z.number().int().positive() });
 
 export function chatRoutes(model: Model | null) {
@@ -58,7 +58,10 @@ export function chatRoutes(model: Model | null) {
     requireAuth,
     limit,
     checked(chatBody, "Send a message of 1 to 500 characters"),
-    stream((userId, session, body, send) => runTurn(userId, session, body.message.trim(), model, send)),
+    stream((userId, session, body, send) => {
+      session.food = body.food;
+      return runTurn(userId, session, body.message.trim(), model, send);
+    }),
   );
 
   // The Confirm button. The browser names the preview it is showing; the confirmation id stays here.

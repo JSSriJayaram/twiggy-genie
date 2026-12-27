@@ -45,6 +45,8 @@ Order status: `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`
 | POST | /api/cart/allergens | yes | `{allergens}` extra allergies for this one order, added to the saved ones. Returns `{cart}` |
 | DELETE | /api/cart/items/:dish_id | yes | remove item |
 | DELETE | /api/cart | yes | clear the cart |
+| POST | /api/offers/spin | yes | coupon game: a random offer `{label, seconds, tries_left, final}`, 3 tries per order; the third is kept |
+| POST | /api/offers/grab | yes | keeps the offer while it is on screen. A won coupon lowers `total` (see `coupon`, `discount` in cart and preview) until the order is placed |
 | POST | /api/orders/preview | yes | builds a confirmation from the current cart, returns `{confirmation_id, expires_at, total, eta_minutes, items, delivery_address, needs_second_confirmation, budget, over_budget, extra_allergens}`. Needs a delivery address |
 | POST | /api/orders | yes | `{confirmation_id, second_confirmation?}`, returns `{order_id, status}`. Fails unless the ID is valid, unexpired, unused, belongs to this user, and the cart, safety rules and prices are unchanged |
 | GET | /api/orders | yes | the newest 5 order ids, `{orders: [{id}]}` |
