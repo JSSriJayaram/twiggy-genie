@@ -340,9 +340,9 @@ async function send(path, body) {
   sending = true;
   $("#ask .primary").disabled = true;
   const thinking = bubble("genie waiting");
-  const lines = ["Rubbing the lamp…", "Peeking into kitchens…", "Tasting the gravy…", "Counting your rupees…"];
+  const lines = ["First whistle…", "Peeking into kitchens…", "Tasting the gravy…", "Counting your rupees…"];
   const words = el("span", { textContent: lines[0] });
-  thinking.append(el("span", { className: "pan", textContent: "🍳", ariaHidden: "true" }), words);
+  thinking.append(el("img", { className: "cooker", src: "food/cooker.svg", alt: "" }), words);
   let line = 0;
   const cooking = setInterval(() => (words.textContent = lines[++line % lines.length]), 1400);
   let answer;
