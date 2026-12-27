@@ -166,6 +166,13 @@ In two of these (30 and 34) the model typed a bill in the chat instead of using 
 
 On the free plan the service sleeps after 15 minutes without traffic, and the next request takes up to a minute.
 
+## AI usage log
+
+- AI coding assistants were used to plan the design, write most of the code and tests, review it and write the documents.
+- I set the direction and made product choices such as the confirm step, group ordering and the look.
+- I set up the database, hosting and API keys.
+- The product itself uses Groq and Gemini for chat.
+
 ## More
 
 [Architecture](ARCHITECTURE.md) · [Diagram (draw.io)](docs/architecture.drawio) · [API contract](docs/API_CONTRACT.md) · [Decisions](docs/DECISIONS.md)
