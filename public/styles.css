@@ -195,7 +195,6 @@ aside { border: 1px solid var(--line); }
 .food-switch [aria-pressed="true"] { transform: scale(1.08); }
 .food-switch [data-food="veg"][aria-pressed="true"] { border-color: var(--leaf); box-shadow: 0 0 16px var(--leaf); }
 .food-switch [data-food="nonveg"][aria-pressed="true"] { border-color: #ff6a52; box-shadow: 0 0 16px #ff6a52; }
-#log[data-food="veg"] .food:not(.veg), #log[data-food="nonveg"] .food.veg { display: none; }
 /* The dish carousel: pictures on a turning drum */
 .carousel { height: 130px; perspective: 800px; margin: 6px 0; }
 .drum { position: relative; width: 100px; height: 110px; margin: 0 auto; transform-style: preserve-3d; animation: spin 18s linear infinite; }

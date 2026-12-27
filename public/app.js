@@ -611,8 +611,9 @@ for (const button of document.querySelectorAll("[data-food]")) {
       }
       food = next;
       for (const other of document.querySelectorAll("[data-food]")) other.ariaPressed = String(other.dataset.food === food);
-      if (food) $("#log").dataset.food = food;
-      else delete $("#log").dataset.food;
+      // Cards already on screen follow the switch. New results are filtered by the server, which
+      // still shows veg food when something (a paratha, a sweet) has no non-veg form.
+      for (const card of document.querySelectorAll(".food")) card.hidden = food !== null && (food === "veg") !== card.classList.contains("veg");
     });
 }
 $("#new-chat").onclick = () =>

@@ -5,7 +5,7 @@
 There are three ways in (REST, MCP, chat) and one set of rules. All safety checks live in `src/commerce/`, so no door can skip them, and no rule depends on an AI behaving well.
 
 ```
-Web app ──► /api/chat ──► Genie agent (src/agent/) ──► Groq model
+Web app ──► /api/chat ──► Genie agent (src/agent/) ──► Groq or Gemini model
                                │
 REST client ──► /api ──────────┤
                                ▼
@@ -47,7 +47,7 @@ Why: an order can never be made from text alone, and one confirmation can make o
 
 The model can search, read menus, change the cart and preview. It has **no tool that places or cancels an order** or changes the profile. After a preview the server itself shows the bill and keeps the confirmation ID. Only the Confirm button, or a message that is just a clear "yes" right after the preview, places it. "Yes but add a naan" is treated as a change.
 
-A turn is limited to 6 model calls. If one Groq model's free limit is used up, the next one answers.
+A turn is limited to 6 model calls. If one model's free limit is used up, the next one answers: Groq models first, then Gemini if its key is set.
 
 ## MCP
 
@@ -64,6 +64,7 @@ A turn is limited to 6 model calls. If one Groq model's free limit is used up, t
 ## Known limits
 
 - For an **outside AI over MCP we cannot prove a human approved**. The confirmation shows the order was previewed and unchanged, not that a person said yes.
+- The chat model can misread a search or type a bill in its own words. Such a bill cannot be ordered: only the server's preview can be confirmed. See the eval numbers in the README.
 - Chat history and rate-limit counts are in memory: a restart clears them, and they would not be shared between several servers.
 - The free model plan allows about 100 requests a day per model, so a busy day can switch the chat off for a while.
 - `/mcp` has no rate limit. There is no logout or password reset.

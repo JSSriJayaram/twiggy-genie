@@ -64,7 +64,7 @@ const WANTS: Record<string, string> = {
   spicy: "spicy", hot: "spicy", quick: "quick", fast: "quick", cheap: "cheap",
 };
 const IGNORE = new Set(
-  "a an the i want need get me some something for to eat of with in under below less than rs rupees food dish dishes item items crispy tasty good veg non nonveg please today tonight now".split(" "),
+  "a an the i want need get me some something for to eat of with in under below less than rs rupees food dish dishes item items crispy tasty good veg non nonveg please today tonight now vegetarian jain light gluten dairy free without friendly".split(" "),
 );
 const wordsIn = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? [];
 
