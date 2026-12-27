@@ -12,7 +12,7 @@ export const memberSchema = z.strictObject({
   diet: z.enum(DIETS),
   allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length),
 });
-export const eatersSchema = z.strictObject({ eaters: z.array(z.string().max(40)).min(1).max(MAX_MEMBERS + 1) });
+export const eatersSchema = z.strictObject({ eaters: z.array(z.string().max(40)).max(MAX_MEMBERS + 1) });
 export const premiumSchema = z.strictObject({ premium: z.boolean() });
 
 type Db = Pick<typeof pool, "query">;
@@ -47,13 +47,13 @@ export async function removeMember(userId: string, memberId: string) {
   return viewFamily(userId);
 }
 
-/** Null if someone chosen is not in this user's tree. */
+/** Null if someone chosen is not in this user's tree. With nobody from the tree, the group order ends. */
 export async function chooseEaters(userId: string, eaters: string[]) {
   const { members } = await viewFamily(userId);
   if (!eaters.every((id) => id === "me" || members.some((m) => m.id === id))) return null;
   await pool.query(
     "insert into dawat (user_id, eaters) values ($1, $2) on conflict (user_id) do update set eaters = excluded.eaters",
-    [userId, [...new Set(eaters)]],
+    [userId, eaters.some((id) => id !== "me") ? [...new Set(eaters)] : null],
   );
   await staleCart(userId);
   return viewFamily(userId);
@@ -69,10 +69,3 @@ export async function setPremium(userId: string, premium: boolean) {
 
 /** After an order, the next one must be chosen again. */
 export const clearEaters = (userId: string) => pool.query("update dawat set eaters = null where user_id = $1", [userId]);
-
-/** The website calls this before a bill. MCP and the REST order routes do not. */
-export async function needsEaters(userId: string) {
-  const { members, eaters } = await viewFamily(userId);
-  return members.length > 0 && !eaters;
-}
-export const PICK_FIRST = "Pick who the food is for under your tummy first. Only me is fine.";

@@ -3,7 +3,6 @@
 // There is on purpose no tool that places or cancels an order, or changes the profile.
 import { z } from "zod";
 import { addExtraAllergens, addItem, addItemSchema, CartError, clearCart, extraAllergySchema, removeItem, setQuantity, viewCart } from "../commerce/cart.js";
-import { needsEaters, PICK_FIRST } from "../commerce/family.js";
 import { getMenu, searchFilters, searchRestaurants } from "../commerce/catalog.js";
 import { getOrder, listOrders, previewOrder } from "../commerce/orders.js";
 import type { ToolSpec } from "./model.js";
@@ -75,10 +74,7 @@ export const TOOLS: Record<string, Tool> = {
   add_extra_allergy: tool("Add an allergy for this order only, before choosing food.", extraAllergySchema, (userId, a) =>
     changed(userId, addExtraAllergens(userId, a.allergens)),
   ),
-  preview_order: tool("Show the user the bill for the cart. Use it when they want to order.", none, async (userId) => {
-    if (await needsEaters(userId)) throw new CartError("VALIDATION_FAILED", PICK_FIRST);
-    return previewOrder(userId);
-  }),
+  preview_order: tool("Show the user the bill for the cart. Use it when they want to order.", none, (userId) => previewOrder(userId)),
   track_order: tool("Status of the user's latest order.", none, async (userId) => {
     const [latest] = await listOrders(userId, 1);
     if (!latest) throw new CartError("NOT_FOUND", "You have no orders yet");

@@ -448,23 +448,25 @@ function budgetRow(budget) {
 // ---- Dawat: the family tree and who is eating ----
 const FACES = { me: "🙂", parent: "🧓", partner: "💞", sibling: "🧑", child: "🧒", friend: "🤝" };
 
-// Adds or removes one person from the next order, then redraws.
+// Adds or removes one person from the group order, then redraws.
 async function toggleEater(family, id) {
-  const now = family.eaters ?? [];
-  const eaters = now.includes(id) ? now.filter((e) => e !== id) : [...now, id];
-  await api("PUT", "/family/eaters", { eaters: eaters.length ? eaters : ["me"] });
+  const now = family.eaters ?? pending;
+  pending = now.includes(id) ? now.filter((e) => e !== id) : [...now, id];
+  // Until someone from the tree is picked there is no group, so "me" is only remembered here.
+  drawTree(await api("PUT", "/family/eaters", { eaters: pending }));
 }
+let pending = ["me"];
 
 function drawTree(family) {
   const person = (id, face, name, note) => {
     const pick = el(
       "button",
-      { className: "person", ariaPressed: String(Boolean(family.eaters?.includes(id))) },
+      { className: "person", ariaPressed: String((family.eaters ?? pending).includes(id)) },
       el("span", { className: "face", textContent: face, ariaHidden: "true" }),
       el("strong", { textContent: name }),
       el("small", { textContent: note }),
     );
-    pick.onclick = () => attempt(async () => (await toggleEater(family, id), drawTree(await api("GET", "/family"))));
+    pick.onclick = () => attempt(() => toggleEater(family, id));
     if (id === "me") return el("div", { className: "leaf" }, pick);
     const remove = el("button", { className: "quiet", textContent: "Remove", ariaLabel: `Remove ${name}` });
     remove.onclick = () => attempt(async () => drawTree(await api("DELETE", `/family/${id}`)));
@@ -478,6 +480,9 @@ function drawTree(family) {
   ]);
   $("#tree").replaceChildren(...rows.filter((row) => row.length).map((row) => el("div", { className: "branch" }, ...row)));
   $("#premium").checked = family.premium;
+  const start = $("#start-dawat");
+  start.disabled = !family.eaters;
+  start.textContent = family.eaters ? `Order for these ${family.eaters.length}` : "Tap someone in your tree to start";
 }
 
 $("#premium").onchange = (event) => attempt(async () => drawTree(await api("PUT", "/family/premium", { premium: event.target.checked })));
@@ -491,32 +496,29 @@ $("#member").onsubmit = (event) => {
   });
 };
 
-// Under the tummy: who the food is for, or a nudge to start a group.
+$("#start-dawat").onclick = () => show("chat");
+
+// Under the tummy: the running group order, or an invitation to start one.
 function eatersRow(family) {
   const open = el("button", { className: "nudge", onclick: () => show("dawat") });
-  if (!family.members.length) {
+  if (!family.eaters) {
     open.textContent = "👨‍👩‍👧 Feeding more than you? Start a Dawat: 3 or more get 5% off";
     return open;
   }
-  open.textContent = "Open family tree";
-  const chip = (id, name) => {
-    const button = el("button", { textContent: name, ariaPressed: String(Boolean(family.eaters?.includes(id))) });
-    button.onclick = () =>
-      attempt(async () => {
-        await toggleEater(family, id);
-        for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
-        await loadCart();
-      });
-    return button;
-  };
-  return el(
-    "div",
-    { className: "eaters" },
-    el("p", { textContent: family.eaters ? "Who is eating?" : "Who is this for? Pick before you order." }),
-    chip("me", family.eaters?.length === 1 && family.eaters[0] === "me" ? "Only me ✓" : "Me"),
-    ...family.members.map((m) => chip(m.id, m.name)),
-    open,
-  );
+  const names = family.eaters.map((id) => (id === "me" ? "you" : family.members.find((m) => m.id === id).name));
+  open.textContent = "Change people";
+  const end = el("button", { className: "quiet", textContent: "End Dawat, order just for me", onclick: () => attempt(endDawat) });
+  return el("div", { className: "eaters" }, el("p", { textContent: `Dawat order for ${names.join(", ")}` }), open, end);
+}
+
+// Back to ordering alone. A bill made for the group can no longer be confirmed.
+async function endDawat() {
+  const family = await api("GET", "/family");
+  pending = ["me"];
+  if (!family.eaters) return;
+  await api("PUT", "/family/eaters", { eaters: [] });
+  for (const old of document.querySelectorAll(".ticket button")) old.disabled = true;
+  await loadCart();
 }
 
 // ---- Orders ----
@@ -548,7 +550,13 @@ async function loadOrders() {
 }
 
 // ---- Buttons and forms ----
-for (const button of document.querySelectorAll("nav [data-view]")) button.onclick = () => show(button.dataset.view);
+// The Chat tab is ordering for yourself, so it ends a group order.
+for (const button of document.querySelectorAll("nav [data-view]")) {
+  button.onclick = () => {
+    show(button.dataset.view);
+    if (button.dataset.view === "chat") attempt(endDawat);
+  };
+}
 $("#logout").onclick = signOut;
 for (const mode of ["login", "signup"]) {
   $(`#show-${mode}`).onclick = () => {

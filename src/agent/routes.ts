@@ -3,7 +3,6 @@ import { Router, type RequestHandler, type Response } from "express";
 import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { CartError } from "../commerce/cart.js";
-import { needsEaters, PICK_FIRST } from "../commerce/family.js";
 import { previewOrder } from "../commerce/orders.js";
 import { sendError } from "../errors.js";
 import { rateLimit } from "../rateLimit.js";
@@ -82,7 +81,6 @@ export function chatRoutes(model: Model | null) {
     try {
       const session = sessionOf(res.locals.userId);
       if (session.busy) return sendError(res, 429, "RATE_LIMITED", "Wait for the current reply to finish");
-      if (await needsEaters(res.locals.userId)) return sendError(res, 409, "PICK_EATERS", PICK_FIRST);
       const bill = await previewOrder(res.locals.userId);
       setPreview(session, bill, (_event, data) => res.json(data));
     } catch (error) {

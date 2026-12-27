@@ -64,4 +64,6 @@ test("everyone chosen is protected, and three people get 5% off", async () => {
   assert.equal(cart.total, cart.items[0].line_total - cart.discount);
 
   assert.equal((await call("PUT", "/family/eaters", { eaters: ["someone-else"] })).status, 400);
+  // Nobody from the tree means no group order.
+  assert.equal((await call("PUT", "/family/eaters", { eaters: ["me"] })).body.eaters, null);
 });

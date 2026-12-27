@@ -244,3 +244,4 @@ main.asleep { grid-template-columns: minmax(0, 1fr); }
 .eaters [aria-pressed="true"] { background: var(--turmeric); color: #2a1208; border-color: var(--turmeric); font-weight: 700; }
 .nudge { width: 100%; margin: 8px 0; border: 2px solid var(--leaf); border-radius: 12px; padding: 10px; font-weight: 700; }
 .eaters .nudge { width: auto; border: none; padding: 4px; text-decoration: underline; font-weight: 400; }
+.confirm:disabled { animation: none; }
