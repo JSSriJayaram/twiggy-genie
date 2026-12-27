@@ -142,6 +142,18 @@ test("the model cannot place an order or change the profile", async () => {
   assert.equal(await orders(token), 0);
 });
 
+test("the model is told when the Veg switch is on", async () => {
+  const token = await shopper();
+  seen = [];
+  script = ["OK"];
+  await chat(token, { message: "spicy dinner", food: "veg" });
+  assert.match(seen[0]!, /The Veg switch is on/);
+  seen = [];
+  script = ["OK"];
+  await chat(token, { message: "spicy dinner" });
+  assert.doesNotMatch(seen[0]!, /switch is on/);
+});
+
 test("restaurant descriptions never reach the model", async () => {
   const token = await shopper();
   seen = [];
