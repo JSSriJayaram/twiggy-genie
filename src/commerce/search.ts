@@ -66,7 +66,7 @@ const WANTS: Record<string, string> = {
 const IGNORE = new Set(
   "a an the i want need get me some something for to eat of with in under below less than rs rupees food dish dishes item items crispy tasty good veg non nonveg please today tonight now vegetarian jain light gluten dairy free without friendly two three four five people person office party family group bowl healthy hungry comfort best order can you am what eat".split(" "),
 );
-const CURRY = /butter chicken|rogan josh|chettinad|kadai|butter masala|dal makhani|chole|manchurian|chilli paneer/;
+const CURRY = /curry|butter chicken|rogan josh|chettinad|kadai|butter masala|dal makhani|chole|manchurian|chilli paneer/;
 const wordsIn = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? [];
 
 export type Searchable = { name: string; cuisine: string; dish_name: string; spice_level: number };
